@@ -1,0 +1,64 @@
+-include templates/ops/docker/.env
+-include templates/ops/docker/.env.local
+export DEV_IMAGE
+
+DEV_IMAGE ?= dev-tools
+_TTY := $(shell [ -t 0 ] && printf -- '-t')
+_DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
+
+# highlights command ($2) run inside docker ($1)
+log_c = printf "\033[2m  $$ %s\033[0m \033[36m%s\033[0m\n" "$(1)" "$(2)"
+
+.DEFAULT_GOAL := help
+
+##@ ── Docker image ────────────────────────────────────────────────────────────
+
+.PHONY: tools-build
+tools-build: ## Build the dev toolbox image from ops/docker/dev-tools/Dockerfile
+	@$(MAKE) --no-print-directory -C templates $@
+
+.PHONY: tools-ensure
+tools-ensure: ## Build the dev toolbox image when it is missing or its inputs changed
+	@$(MAKE) --no-print-directory -C templates $@
+
+##@ ── Tests & quality ─────────────────────────────────────────────────────────
+
+.PHONY: clean
+clean: ## clean every generated files
+	@! [ -d var ] || { printf 'Removing directory var/ … '; rm -r var; printf 'done\n'; }
+
+.PHONY: lint-shell
+lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
+	@SHELL_SCRIPTS="$(shell git ls-files -z --cached --others --exclude-standard -- \
+									':(exclude)templates/**' \
+									':(exclude)tests/**' \
+						   | xargs -0 -I{} sh -c '[ -f "$$1" ] && printf "%s\0" "$$1"' _ {} \
+						   | xargs -0 awk 'FNR==1 && /^#!.*sh/ { print FILENAME }')"; \
+	[ -n "$$SHELL_SCRIPTS" ] || { printf 'No shell scripts to lint.\n'; exit 0; }; \
+	$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS); \
+	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
+
+.PHONY: test-shell
+test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),shellspec /tests/shell)
+	@$(_DOCKER_DEV_TOOLS_RUN) shellspec tests/shell
+
+.PHONY: test-shell-focus
+test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe/Examples preceding with an f
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),bash shellspec --focus tests/shell)
+	@$(_DOCKER_DEV_TOOLS_RUN) shellspec --focus tests/shell
+
+.PHONY: coverage-shell
+coverage-shell: tools-ensure ## Run shellspec with kcov coverage for bin/ and lib/
+	@rm -rf var/coverage/shell && mkdir -p var/coverage/shell
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),shellspec --kcov tests/shell)
+	$(_DOCKER_DEV_TOOLS_RUN) shellspec --kcov tests/shell
+
+##@ ── Help ────────────────────────────────────────────────────────────────────
+
+.PHONY: help
+help: ## Show available make targets
+	@awk 'BEGIN {FS = ":.*?## "}; \
+		/^##@ / { s = substr($$0, 5); gsub(/─/, "", s); gsub(/^[[:space:]]+|[[:space:]]+$$/, "", s); printf "\n\033[1;33m%s\033[0m\n", s }; \
+		/^[a-zA-Z_-]+:.*?## / { printf "  \033[36m%-25s\033[0m %s\n", $$1, $$2 }' \
+		$(MAKEFILE_LIST)

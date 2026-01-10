@@ -1,0 +1,14 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+# includes bash script with no extension
+indent_size = 4
+
+# Makefiles MUST use tabs
+[Makefile]
+indent_style = tab

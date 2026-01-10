@@ -1,0 +1,6 @@
+###> app/app ###
+
+# docker
+/ops/docker/.env.local
+
+###< app/app ###

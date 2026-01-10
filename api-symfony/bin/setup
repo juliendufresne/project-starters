@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# ─── Functions ────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   setup::main::parse_args [--domain <domain>] [--help|-h] [--] <install-dir>
+#
+# Description:
+#   Parse command-line options and arguments, validate them, and
+#   populate the INSTALL_DIR and DOMAIN global variables. Exits
+#   with E_SUCCESS when --help is requested.
+#
+# Arguments:
+#   --domain <domain>  Local development domain (default: app.localhost)
+#   --help|-h          Show this help message and exit
+#   <install-dir>      Directory to install the project into
+#
+# Returns:
+#   E_SUCCESS on success
+#   E_ARGS when arguments are missing, unknown or invalid
+#
+# Outputs:
+#   Prints help text to stdout when --help or -h is passed
+#   Prints error messages to stdout on invalid input
+#   Prints a warning to stdout when --domain is not specified
+#
+# Globals:
+#   DEFAULT_DOMAIN  (read)
+#   DOMAIN          (write)
+#   INSTALL_DIR     (write)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   setup::main::parse_args --domain myapp.localhost ../new-project-dir
+#   setup::main::parse_args --help
+#   setup::main::parse_args ../new-project-dir
+#--------------------------------------------------
+setup::main::parse_args() {
+    local -i domain_set
+    local -i end_of_opts
+    local -a positional_arguments
+    local install_dir_content
+
+    INSTALL_DIR=''
+    DOMAIN="${DEFAULT_DOMAIN}"
+    domain_set=0
+    end_of_opts=0
+    positional_arguments=()
+
+    while [[ $# -gt 0 ]]
+    do
+        if [[ "${end_of_opts}" -eq 1 ]]
+        then
+            positional_arguments+=("$1")
+            shift
+
+            continue
+        fi
+
+        case "$1" in
+            --)
+                end_of_opts=1
+
+                shift
+                ;;
+            --help|-h)
+                output::help
+
+                return "${E_HELP}"
+                ;;
+            --domain)
+                if [[ "${domain_set}" -eq 1 ]]
+                then
+                    output::print_parse_error 'you can only specify one domain'
+
+                    return "${E_ARGS}"
+                fi
+
+                if [[ $# -lt 2 ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} requires a value"
+
+                    return "${E_ARGS}"
+                fi
+
+                DOMAIN="$2"
+                if [[ -z "${DOMAIN}" ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} value cannot be empty"
+
+                    return "${E_ARGS}"
+                fi
+
+                if ! [[ "${DOMAIN}" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} '${ORANGE}${DOMAIN}${RESET}' is not a valid hostname: use alphanumeric, hyphens, dots only"
+
+                    return "${E_ARGS}"
+                fi
+
+                if ! [[ "${DOMAIN}" =~ \.localhost$ ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} '${ORANGE}${DOMAIN}${RESET}' is not a valid hostname: must end with .localhost"
+
+                    return "${E_ARGS}"
+                fi
+                domain_set=1
+
+                shift 2
+                ;;
+            -*)
+                output::print_parse_error "unknown option '$1'"
+
+                return "${E_ARGS}"
+                ;;
+            *)
+                positional_arguments+=("$1")
+                shift
+                ;;
+        esac
+    done
+
+    INSTALL_DIR="${positional_arguments[0]:-}"
+    if [[ -z "${INSTALL_DIR}" ]]
+    then
+        output::print_parse_error 'missing argument: install directory'
+
+        return "${E_ARGS}"
+    fi
+
+    if [[ "${#positional_arguments[@]}" -gt 1 ]]
+    then
+        output::print_parse_error "unexpected argument: ${positional_arguments[1]}"
+
+        return "${E_ARGS}"
+    fi
+
+    INSTALL_DIR="$(readlink -f -- "${INSTALL_DIR}")"
+    if [[ -e "${INSTALL_DIR}" ]]
+    then
+        install_dir_content="$(ls -A "${INSTALL_DIR}" 2>/dev/null)"
+        if [[ -n "${install_dir_content}" ]]
+        then
+            output::print_parse_error "Directory '${INSTALL_DIR}' exists and is not empty: provide an empty or non-existent directory"
+
+            return "${E_ARGS}"
+        fi
+    fi
+
+    return "${E_SUCCESS}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::parse_args
+
+# ─── Main ─────────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   setup::main [--domain <domain>] [--help|-h] [--] <install-dir>
+#
+# Description:
+#   Entry point of the setup script. Parses command-line arguments and
+#   dispatches based on the result: success continues, --help short-
+#   circuits to a successful exit, any other failure propagates its
+#   status to the caller.
+#
+# Arguments:
+#   --domain <domain>  Local development domain (default: app.localhost)
+#   --help|-h          Show this help message and exit
+#   <install-dir>      Directory to install the project into
+#
+# Returns:
+#   E_SUCCESS when the setup completes successfully
+#   E_ARGS when argument parsing fails
+#
+# Outputs:
+#   Writes nothing directly; delegates output to setup::main::parse_args
+#
+# Globals:
+#   E_ARGS    (read)
+#   E_HELP    (read)
+#   E_SUCCESS (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   setup::main --domain myapp.localhost ../new-project-dir
+#   setup::main ../new-project-dir
+#--------------------------------------------------
+setup::main() {
+    local -i exit_status
+
+    exit_status=0
+    setup::main::parse_args "$@" || exit_status=$?
+    case "${exit_status}" in
+        0)
+            ;;
+        "${E_HELP}")
+            return 0
+            ;;
+        *)
+            return "${exit_status}"
+            ;;
+    esac
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main
+
+# ─── Constants / globals ──────────────────────────────────────────────────────
+
+declare -g INSTALL_DIR
+declare -g DOMAIN
+readonly DEFAULT_DOMAIN='app.localhost'
+
+if [[ -z "${PROJECT_ROOT:-}" ]]
+then
+    PROJECT_ROOT=
+    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+    [[ -v TEST_FLAG ]] || readonly PROJECT_ROOT
+fi
+
+# ─── Imports ──────────────────────────────────────────────────────────────────
+
+# be smart with lib order to load the ones that are sourced often first
+
+# shellcheck source=exit-codes.sh
+source "${PROJECT_ROOT}/lib/exit-codes.sh"
+# shellcheck source=output.sh
+source "${PROJECT_ROOT}/lib/output.sh"
+
+# ─── Execute ──────────────────────────────────────────────────────────────────
+
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || setup::main "$@"

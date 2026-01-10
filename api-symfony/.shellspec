@@ -1,0 +1,18 @@
+--shell bash
+--require spec_helper
+--helperdir tests/shell
+--covdir var/coverage/shell
+
+#---------------------------------------
+# KCOV OPTIONS (coverage)
+#---------------------------------------
+
+# Uncomment to see all options
+#--kcov-options "--help --uncommon-options"
+
+# note: scripts in templates/ are covered by templates/dev-tools/.shellspec
+--kcov-options '--include-path=./bin/,./lib/'
+# careful: includes every files. Even non shell ones. Necessary to includes extensionless files
+--kcov-options '--include-pattern='
+# don't accumulate data from multiple runs
+--kcov-options '--clean'
