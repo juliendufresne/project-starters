@@ -6,6 +6,8 @@ DEV_IMAGE ?= dev-tools
 _TTY := $(shell [ -t 0 ] && printf -- '-t')
 _DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
 
+comma := ,
+
 # highlights command ($2) run inside docker ($1)
 log_c = printf "\033[2m  $$ %s\033[0m \033[36m%s\033[0m\n" "$(1)" "$(2)"
 
@@ -27,6 +29,9 @@ tools-ensure: ## Build the dev toolbox image when it is missing or its inputs ch
 clean: ## clean every generated files
 	@! [ -d var ] || { printf 'Removing directory var/ … '; rm -r var; printf 'done\n'; }
 
+.PHONY: lint
+lint: lint-shell lint-prettier ## Run all linters
+
 .PHONY: lint-shell
 lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
 	@SHELL_SCRIPTS="$(shell git ls-files -z --cached --others --exclude-standard -- \
@@ -37,6 +42,32 @@ lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
 	[ -n "$$SHELL_SCRIPTS" ] || { printf 'No shell scripts to lint.\n'; exit 0; }; \
 	$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS); \
 	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
+
+.PHONY: lint-prettier
+lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markdown, JS)
+	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--check "**/*.{json$(comma)yaml$(comma)yml$(comma)md$(comma)js$(comma)cjs}")
+	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--check "**/*.{json,yaml,yml,md,js,cjs}"
+
+.PHONY: fix-prettier
+fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, Markdown, JS)
+	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--write "**/*.{json$(comma)yaml$(comma)yml$(comma)md$(comma)js$(comma)cjs}")
+	@$(_DOCKER_DEV_TOOLS_RUN) prettier  \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--write "**/*.{json,yaml,yml,md,js,cjs}" | grep -v '(unchanged)' || true
 
 .PHONY: test-shell
 test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/

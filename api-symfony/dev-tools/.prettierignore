@@ -1,0 +1,4 @@
+# not version controlled
+../var/
+# handled by templates' own prettier config
+../templates/

@@ -1,5 +1,6 @@
 # ==============================================================================
-# Dev toolbox — shellcheck, shellspec+kcov, and a read-only git facade.
+# Dev toolbox — shellcheck, shellspec+kcov, Node (prettier), and a read-only
+#               git facade.
 #
 # Build from project root (context doesn't matter):
 #   docker build -t dev-tools -f ops/docker/dev-tools/Dockerfile .
@@ -66,6 +67,17 @@ RUN curl -fsSL "https://github.com/shellspec/shellspec/archive/refs/tags/${SHELL
         | tar -xz -C /opt \
     && mv "/opt/shellspec-${SHELLSPEC_VERSION}" /opt/shellspec \
     && ln -s /opt/shellspec/shellspec /usr/local/bin/shellspec
+
+# ─── Node.js ──────────────────────────────────────────────────────────────────
+ARG NODE_MAJOR=22
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# ─── prettier ────────────────────────────────────────────────────────────────
+# Installed globally so it is available as a CLI command without npx
+RUN npm install -g --no-fund --no-audit \
+        prettier
 
 # ─── git — safe directory + read-only facade ──────────────────────────────────
 # Allow git to operate on any directory (needed when /work is a mounted volume)
