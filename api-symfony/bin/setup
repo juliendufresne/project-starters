@@ -311,7 +311,7 @@ setup::main() {
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
-    project::init::main "${INSTALL_DIR}"
+    project::init::main "${INSTALL_DIR}" "${DOMAIN}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }

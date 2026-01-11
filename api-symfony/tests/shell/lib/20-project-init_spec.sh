@@ -156,6 +156,37 @@ Describe 'lib/20-project-init.sh'
     End
 
     # ==========================================================================
+    # project::init::update_dot_env
+    # ==========================================================================
+    Describe 'project::init::update_dot_env'
+
+        It 'replaces DOMAIN and PROJECT_NAME in .env'
+            wrapper::project::init::update_dot_env() {
+                local dir
+                local exit_status
+
+                dir="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+                mkdir -p "${dir}/ops/docker"
+                printf 'DOMAIN=old.localhost\nPROJECT_NAME=old\n' > "${dir}/ops/docker/.env"
+                project::init::update_dot_env "${dir}" 'myapp.localhost'
+                exit_status=$?
+                cat "${dir}/ops/docker/.env"
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::update_dot_env
+            The status should be success
+            The stdout should include 'DOMAIN=myapp.localhost'
+            The stdout should include 'PROJECT_NAME=myapp'
+            The stdout should include 'ops/docker/.env file customized'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # project::init::main
     # ==========================================================================
     Describe 'project::init::main'
@@ -164,9 +195,10 @@ Describe 'lib/20-project-init.sh'
         output::print_stage() { :; }
         project::init::create_dir() { :; }
         project::init::import_templates() { :; }
+        project::init::update_dot_env() { :; }
 
         It 'succeeds when all subfunctions succeed'
-            When call project::init::main /tmp-not-used
+            When call project::init::main /tmp-not-used 'app.localhost'
             The status should be success
             The stdout should be blank
             The stderr should be blank
@@ -175,7 +207,7 @@ Describe 'lib/20-project-init.sh'
         It 'fails when it can not create directory'
             project::init::create_dir() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
-            When call project::init::main /tmp-not-used
+            When call project::init::main /tmp-not-used 'app.localhost'
             The status should equal 99
             The stdout should equal 'output'
             The stderr should equal 'error'
@@ -184,7 +216,16 @@ Describe 'lib/20-project-init.sh'
         It 'fails when templates import fails'
             project::init::import_templates() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
-            When call project::init::main /tmp-not-used
+            When call project::init::main /tmp-not-used 'app.localhost'
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when dot env update fails'
+            project::init::update_dot_env() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used 'app.localhost'
             The status should equal 99
             The stdout should equal 'output'
             The stderr should equal 'error'

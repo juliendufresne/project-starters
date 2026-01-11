@@ -110,15 +110,62 @@ project::init::import_templates() {
 
 #--------------------------------------------------
 # Function:
-#   project::init::main <install-dir>
+#   project::init::update_dot_env <install-dir> <domain>
+#
+# Description:
+#   Update the docker/.env file in the installation directory to set the
+#   DOMAIN and PROJECT_NAME values based on the chosen domain.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#   <domain>       The local development domain (e.g. app.localhost)
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a success message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Modifies the docker/.env file in the installation directory
+#
+# Example:
+#   project::init::update_dot_env "~/my-new-project" "myapp.localhost"
+#--------------------------------------------------
+project::init::update_dot_env() {
+    local domain
+    local install_dir
+    local tmp_file
+
+    install_dir="$1"
+    domain="$2"
+    tmp_file="$(mktemp -t setup.XXXXXXXXXX)"
+
+    sed -e "s|^DOMAIN=.*|DOMAIN=${domain}|" \
+        -e "s|^PROJECT_NAME=.*|PROJECT_NAME=${domain%.localhost}|" \
+        "${install_dir}/ops/docker/.env" > "${tmp_file}"
+    mv "${tmp_file}" "${install_dir}/ops/docker/.env"
+
+    output::print_success 'ops/docker/.env file customized'
+}
+[[ -v TEST_FLAG ]] || readonly -f project::init::update_dot_env
+
+#--------------------------------------------------
+# Function:
+#   project::init::main <install-dir> <domain>
 #
 # Description:
 #   Orchestrate the project initialization stage: ensure the
-#   installation directory exists and copy the template tree into it
-#   so subsequent steps have a Symfony-shaped tree to operate on.
+#   installation directory exists, copy the template tree into it
+#   and configure ops/docker/.env with the chosen domain so
+#   subsequent steps have a Symfony-shaped tree to operate on.
 #
 # Arguments:
 #   <install-dir>  The directory where to install the new project
+#   <domain>       The local development domain (e.g. app.localhost)
 #
 # Returns:
 #   0 when all tasks are done successfully
@@ -139,15 +186,17 @@ project::init::import_templates() {
 #   Removes var/ from the installation directory if present
 #
 # Example:
-#   project::init::main "~/my-new-project"
+#   project::init::main "~/my-new-project" "app.localhost"
 #--------------------------------------------------
 project::init::main() {
+    local domain
     local -i exit_status
     local install_dir
 
     output::print_stage '🔧' 'initializing project from templates'
 
     install_dir="$1"
+    domain="$2"
     exit_status=0
 
     project::init::create_dir "${install_dir}"
@@ -155,6 +204,10 @@ project::init::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     project::init::import_templates "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::update_dot_env "${install_dir}" "${domain}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
