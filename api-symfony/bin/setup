@@ -161,7 +161,8 @@ setup::main::parse_args() {
 #   setup::main::cleanup
 #
 # Description:
-#   Clear any active pending output line when the setup script exits.
+#   Remove the installation directory when the setup script exits with a
+#   non-zero status.
 #
 # Arguments:
 #   N/A
@@ -173,11 +174,13 @@ setup::main::parse_args() {
 #   Writes nothing
 #
 # Globals:
+#   INSTALL_DIR             (read)
 #   _OUTPUT_PENDING_MESSAGE (read/write)
 #   _OUTPUT_SPINNER_PID     (read/write)
 #
 # Side Effects:
-#   Clears any active pending output line
+#   Clears any active pending output line. Removes the installation
+#   directory if it exists and the script exited with a non-zero status.
 #
 # Example:
 #   trap setup::main::cleanup EXIT
@@ -186,6 +189,11 @@ setup::main::cleanup() {
     local exit_status=${1:-$?}
 
     output::clear_pending
+
+    if [[ "${exit_status}" -ne 0 && -n "${INSTALL_DIR:-}" && -d "${INSTALL_DIR:-}" ]]
+    then
+        rm -rf "${INSTALL_DIR}"
+    fi
 
     return "${exit_status}"
 }
@@ -213,6 +221,7 @@ setup::main::cleanup() {
 # Globals:
 #   _OUTPUT_PENDING_MESSAGE (read/write)
 #   _OUTPUT_SPINNER_PID     (read/write)
+#   INSTALL_DIR             (read)
 #
 # Side Effects:
 #   Clears EXIT, SIGINT and SIGTERM traps to avoid recursive cleanup
@@ -256,6 +265,7 @@ setup::main::interrupt() {
 #   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
 #   E_DOCKER_DOWN when Docker daemon not running
 #   E_DOMAIN_IN_USE when Domain already in use
+#   E_DIR_NOT_CREATED when Install directory could not be created
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -270,6 +280,7 @@ setup::main::interrupt() {
 #
 # Side Effects:
 #   Runs requirements::main to check host prerequisites
+#   Runs project::init::main to initialize the project directory
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -296,6 +307,10 @@ setup::main() {
     trap 'setup::main::interrupt 143 || true; exit 143' SIGTERM
 
     requirements::main "${DOMAIN}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::main "${INSTALL_DIR}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
@@ -325,6 +340,8 @@ source "${PROJECT_ROOT}/lib/exit-codes.sh"
 source "${PROJECT_ROOT}/lib/output.sh"
 # shellcheck source=10-requirements.sh
 source "${PROJECT_ROOT}/lib/10-requirements.sh"
+# shellcheck source=20-project-init.sh
+source "${PROJECT_ROOT}/lib/20-project-init.sh"
 
 # ─── Execute ──────────────────────────────────────────────────────────────────
 

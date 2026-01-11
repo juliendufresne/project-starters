@@ -171,6 +171,63 @@ Describe 'bin/setup'
             The stderr should be blank
         End
 
+        It 'leaves install-dir untouched on success'
+            wrapper::setup::main::cleanup() {
+                local -i exit_status
+                local real_install_dir
+
+                real_install_dir="${INSTALL_DIR:-}"
+                INSTALL_DIR="$(mktemp -d -t shellcheck-setup.XXXXXXXXXX)"
+                setup::main::cleanup
+                exit_status=$?
+                if [[ -d "${INSTALL_DIR}" ]]
+                then
+                    printf 'success\n'
+                    rm -r "${INSTALL_DIR}"
+                else
+                    printf 'error\nDirectory should not have been deleted\n'
+                fi
+                INSTALL_DIR="${real_install_dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::setup::main::cleanup
+            The status should be success
+            The stdout should equal 'success'
+            The stderr should be blank
+        End
+
+        It 'removes install-dir on error'
+            wrapper::setup::main::cleanup() {
+                local -i exit_status
+                local real_install_dir
+
+                f() { return 2; }
+
+                real_install_dir="${INSTALL_DIR:-}"
+                INSTALL_DIR="$(mktemp -d -t shellcheck-setup.XXXXXXXXXX)"
+                f
+                setup::main::cleanup
+                exit_status=$?
+                if [[ -d "${INSTALL_DIR}" ]]
+                then
+                    printf 'error\nDirectory should have been deleted'
+                    rm -r "${INSTALL_DIR}"
+                else
+                    printf 'success\n'
+                fi
+                INSTALL_DIR="${real_install_dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::setup::main::cleanup
+            The status should equal 2
+            The stdout should equal 'success'
+            The stderr should be blank
+        End
+
     End
 
     # ==========================================================================
@@ -255,6 +312,7 @@ Describe 'bin/setup'
 
         setup::main::parse_args() { DOMAIN='custom.localhost'; INSTALL_DIR='/tmp/not-used'; }
         requirements::main() { :; }
+        project::init::main() { :; }
 
         It 'succeeds when all underlying functions succeed'
             When call setup::main
@@ -283,6 +341,15 @@ Describe 'bin/setup'
 
         It 'propagates error when requirements::main fails'
             requirements::main() { return 99; }
+
+            When call setup::main
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'propagates error when project::init::main fails'
+            project::init::main() { return 99; }
 
             When call setup::main
             The status should equal 99

@@ -23,8 +23,11 @@ readonly E_HELP=100                    # [internal] only used internally because
 readonly E_SOFTWARE_REQUIREMENTS=3     # One (or more) software used by this script is not installed
 readonly E_DOCKER_DOWN=4               # Docker daemon not running
 readonly E_DOMAIN_IN_USE=5             # Domain already in use
+# 20-project-init.sh
+readonly E_DIR_NOT_CREATED=6           # Install directory could not be created
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
 export E_DOCKER_DOWN
 export E_DOMAIN_IN_USE
+export E_DIR_NOT_CREATED

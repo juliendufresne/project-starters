@@ -19,6 +19,7 @@ Bootstrap a new Symfony project from the starter template.
   {RED} 3{RESET}  One (or more) software used by this script is not installed
   {RED} 4{RESET}  Docker daemon not running
   {RED} 5{RESET}  Domain already in use
+  {RED} 6{RESET}  Install directory could not be created
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}
