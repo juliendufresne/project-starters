@@ -42,6 +42,32 @@ Describe 'lib/10-requirements.sh'
     End
 
     # ==========================================================================
+    # requirements::docker_is_running
+    # ==========================================================================
+    Describe 'requirements::docker_is_running'
+
+        It 'succeeds when the docker daemon is running'
+            docker() { :; }
+
+            When call requirements::docker_is_running
+            The status should be success
+            The stdout should include 'docker daemon is running'
+            The stderr should be blank
+        End
+
+        It 'fails when the docker daemon is not reachable'
+            docker() { return 1; }
+
+            When call requirements::docker_is_running
+            The status should equal "${E_DOCKER_DOWN}"
+            The stdout should include 'ensuring docker daemon is running'
+            The stdout should include 'check daemon status and permissions: https://docs.docker.com/get-docker'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::main
     # ==========================================================================
     Describe 'requirements::main'
@@ -49,6 +75,7 @@ Describe 'lib/10-requirements.sh'
         # stub this function so output can be blank and fail if something is output
         output::print_stage() { :; }
         requirements::docker_is_installed() { :; }
+        requirements::docker_is_running() { :; }
 
         It 'succeeds when all requirements are met'
             When call requirements::main
@@ -62,6 +89,15 @@ Describe 'lib/10-requirements.sh'
 
             When call requirements::main
             The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when all software is installed but docker is not running'
+            requirements::docker_is_running() { return 2; }
+
+            When call requirements::main
+            The status should equal 2
             The stdout should be blank
             The stderr should be blank
         End

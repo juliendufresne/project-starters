@@ -55,6 +55,46 @@ requirements::docker_is_installed() {
 
 #--------------------------------------------------
 # Function:
+#   requirements::docker_is_running
+#
+# Description:
+#   Ensure docker is running on the host
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when requirement is met
+#   E_DOCKER_DOWN when docker is not running
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   E_DOCKER_DOWN (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   requirements::docker_is_running
+#--------------------------------------------------
+requirements::docker_is_running() {
+    output::print_pending 'ensuring docker daemon is running'
+    if ! docker info &>/dev/null
+    then
+        output::print_error 'ensuring docker daemon is running' \
+            'check daemon status and permissions: https://docs.docker.com/get-docker'
+
+        return "${E_DOCKER_DOWN}"
+    fi
+
+    output::print_success 'docker daemon is running'
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::docker_is_running
+
+#--------------------------------------------------
+# Function:
 #   requirements::main
 #
 # Description:
@@ -67,11 +107,13 @@ requirements::docker_is_installed() {
 # Returns:
 #   0 when all requirements are met
 #   E_SOFTWARE_REQUIREMENTS when one software is not installed
+#   E_DOCKER_DOWN when docker is not available (not up)
 #
 # Outputs:
 #   Writes everything to stdout
 #
 # Globals:
+#   E_DOCKER_DOWN           (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
 #
 # Side Effects:
@@ -93,6 +135,8 @@ requirements::main() {
     then
         return "${E_SOFTWARE_REQUIREMENTS}"
     fi
+
+    requirements::docker_is_running || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f requirements::main
 

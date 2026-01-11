@@ -134,6 +134,121 @@ Describe 'bin/setup'
     End
 
     # ==========================================================================
+    # setup::main::cleanup
+    # ==========================================================================
+    Describe 'setup::main::cleanup'
+
+        It 'does nothing when the script succeeds'
+            When call setup::main::cleanup
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'propagates error code'
+            wrapper::setup::main::cleanup() {
+                local -i exit_status
+
+                return_code() {
+                    return "$1"
+                }
+
+                return_code 1
+                setup::main::cleanup
+                exit_status=$?
+                [[ "${exit_status}" -eq 1 ]] && printf 'success 1\n' || printf 'error 1\n'
+
+                return_code 2
+                setup::main::cleanup
+                exit_status=$?
+                [[ "${exit_status}" -eq 2 ]] && printf 'success 2\n' || printf 'error 2\n'
+            }
+
+            When call wrapper::setup::main::cleanup 1
+            The status should be success
+            The line 1 of stdout should equal 'success 1'
+            The line 2 of stdout should equal 'success 2'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # setup::main::interrupt
+    # ==========================================================================
+    Describe 'setup::main::interrupt'
+
+        It 'runs cleanup with the provided status and exits with that status'
+            wrapper::setup::main::interrupt() {
+                local -i exit_status
+
+                setup::main::cleanup() {
+                    printf 'cleanup status: %s\n' "$1"
+
+                    return "$1"
+                }
+
+                setup::main::interrupt 130
+                exit_status=$?
+
+                return ${exit_status}
+            }
+
+            When call wrapper::setup::main::interrupt
+            The status should equal 130
+            The stdout should equal 'cleanup status: 130'
+            The stderr should be blank
+        End
+
+        It 'supports SIGTERM-style exit status'
+            wrapper::setup::main::interrupt() {
+                local -i exit_status
+
+                setup::main::cleanup() {
+                    printf 'cleanup status: %s\n' "$1"
+
+                    return "$1"
+                }
+
+                setup::main::interrupt 143
+                exit_status=$?
+
+                return ${exit_status}
+            }
+
+            When call wrapper::setup::main::interrupt
+            The status should equal 143
+            The stdout should equal 'cleanup status: 143'
+            The stderr should be blank
+        End
+
+        It 'does not run the EXIT trap again after cleanup'
+            wrapper::setup::main::interrupt() {
+                local -i exit_status
+
+                trap 'printf "exit trap ran\n"' EXIT
+
+                setup::main::cleanup() {
+                    printf 'cleanup ran\n'
+
+                    return "$1"
+                }
+
+                setup::main::interrupt 130
+                exit_status=$?
+
+                return ${exit_status}
+            }
+
+            When call wrapper::setup::main::interrupt
+            The status should equal 130
+            The stdout should equal 'cleanup ran'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # setup::main
     # ==========================================================================
     Describe 'setup::main'

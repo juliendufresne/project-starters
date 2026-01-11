@@ -156,6 +156,83 @@ setup::main::parse_args() {
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main::parse_args
 
+#--------------------------------------------------
+# Function:
+#   setup::main::cleanup
+#
+# Description:
+#   Clear any active pending output line when the setup script exits.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   Propagates the exit status it was invoked with
+#
+# Outputs:
+#   Writes nothing
+#
+# Globals:
+#   _OUTPUT_PENDING_MESSAGE (read/write)
+#   _OUTPUT_SPINNER_PID     (read/write)
+#
+# Side Effects:
+#   Clears any active pending output line
+#
+# Example:
+#   trap setup::main::cleanup EXIT
+#--------------------------------------------------
+setup::main::cleanup() {
+    local exit_status=${1:-$?}
+
+    output::clear_pending
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::cleanup
+
+#--------------------------------------------------
+# Function:
+#   setup::main::interrupt <exit-status>
+#
+# Description:
+#   Handle an interrupt or termination signal by disabling setup traps,
+#   running the cleanup routine with the signal-specific exit status,
+#   and exiting with that same status.
+#
+# Arguments:
+#   <exit-status>  Exit status to use for cleanup and process exit
+#                  130 for SIGINT, 143 for SIGTERM
+#
+# Returns:
+#   Does not return. Exits the current shell process.
+#
+# Outputs:
+#   Writes nothing directly
+#
+# Globals:
+#   _OUTPUT_PENDING_MESSAGE (read/write)
+#   _OUTPUT_SPINNER_PID     (read/write)
+#
+# Side Effects:
+#   Clears EXIT, SIGINT and SIGTERM traps to avoid recursive cleanup
+#   Runs setup::main::cleanup
+#   Exits the current shell process
+#
+# Example:
+#   trap 'setup::main::interrupt 130' SIGINT
+#   trap 'setup::main::interrupt 143' SIGTERM
+#--------------------------------------------------
+setup::main::interrupt() {
+    local exit_status="$1"
+
+    trap - EXIT SIGINT SIGTERM
+    setup::main::cleanup "${exit_status}"
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::interrupt
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -177,6 +254,7 @@ setup::main::parse_args() {
 #   E_SUCCESS when the setup completes successfully
 #   E_ARGS when argument parsing fails
 #   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
+#   E_DOCKER_DOWN when Docker daemon not running
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -184,6 +262,7 @@ setup::main::parse_args() {
 #
 # Globals:
 #   E_ARGS                  (read)
+#   E_DOCKER_DOWN           (read)
 #   E_HELP                  (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
 #   E_SUCCESS               (read)
@@ -210,6 +289,10 @@ setup::main() {
             return "${exit_status}"
             ;;
     esac
+
+    trap 'setup::main::cleanup "$?"' EXIT
+    trap 'setup::main::interrupt 130 || true; exit 130' SIGINT
+    trap 'setup::main::interrupt 143 || true; exit 143' SIGTERM
 
     requirements::main
     exit_status=$?
