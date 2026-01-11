@@ -255,6 +255,7 @@ setup::main::interrupt() {
 #   E_ARGS when argument parsing fails
 #   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
 #   E_DOCKER_DOWN when Docker daemon not running
+#   E_DOMAIN_IN_USE when Domain already in use
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -294,7 +295,7 @@ setup::main() {
     trap 'setup::main::interrupt 130 || true; exit 130' SIGINT
     trap 'setup::main::interrupt 143 || true; exit 143' SIGTERM
 
-    requirements::main
+    requirements::main "${DOMAIN}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }

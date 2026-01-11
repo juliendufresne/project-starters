@@ -22,7 +22,9 @@ readonly E_HELP=100                    # [internal] only used internally because
 # 10-requirements.sh
 readonly E_SOFTWARE_REQUIREMENTS=3     # One (or more) software used by this script is not installed
 readonly E_DOCKER_DOWN=4               # Docker daemon not running
+readonly E_DOMAIN_IN_USE=5             # Domain already in use
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
 export E_DOCKER_DOWN
+export E_DOMAIN_IN_USE

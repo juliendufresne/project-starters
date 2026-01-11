@@ -68,6 +68,32 @@ Describe 'lib/10-requirements.sh'
     End
 
     # ==========================================================================
+    # requirements::domain_is_available
+    # ==========================================================================
+    Describe 'requirements::domain_is_available'
+
+        It 'succeeds when the domain is free'
+            docker() { :; }
+
+            When call requirements::domain_is_available 'app.localhost'
+            The status should be success
+            The stdout should include "domain 'app.localhost' is available"
+            The stderr should be blank
+        End
+
+        It 'fails when the domain is already in use'
+            docker() { printf 'abc123\n'; }
+
+            When call requirements::domain_is_available 'app.localhost'
+            The status should equal "${E_DOMAIN_IN_USE}"
+            The stdout should include "docker project 'app' is already running"
+            The stdout should include "two projects named 'app' would build and run the same containers and images; stop it or use a different domain"
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::main
     # ==========================================================================
     Describe 'requirements::main'
@@ -76,9 +102,10 @@ Describe 'lib/10-requirements.sh'
         output::print_stage() { :; }
         requirements::docker_is_installed() { :; }
         requirements::docker_is_running() { :; }
+        requirements::domain_is_available() { :; }
 
         It 'succeeds when all requirements are met'
-            When call requirements::main
+            When call requirements::main 'app.localhost'
             The status should be success
             The stdout should be blank
             The stderr should be blank
@@ -87,7 +114,7 @@ Describe 'lib/10-requirements.sh'
         It 'fails when docker is not in PATH'
             requirements::docker_is_installed() { return 2; }
 
-            When call requirements::main
+            When call requirements::main 'app.localhost'
             The status should equal "${E_SOFTWARE_REQUIREMENTS}"
             The stdout should be blank
             The stderr should be blank
@@ -96,7 +123,16 @@ Describe 'lib/10-requirements.sh'
         It 'fails when all software is installed but docker is not running'
             requirements::docker_is_running() { return 2; }
 
-            When call requirements::main
+            When call requirements::main 'app.localhost'
+            The status should equal 2
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when project is already running in docker'
+            requirements::domain_is_available() { return 2; }
+
+            When call requirements::main 'app.localhost'
             The status should equal 2
             The stdout should be blank
             The stderr should be blank

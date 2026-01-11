@@ -95,38 +95,90 @@ requirements::docker_is_running() {
 
 #--------------------------------------------------
 # Function:
-#   requirements::main
+#   requirements::domain_is_available <domain>
+#
+# Description:
+#   Ensure the domain is not already in use by another project
+#
+# Arguments:
+#   <domain>  The local development domain (e.g. app.localhost)
+#
+# Returns:
+#   0 when requirement is met
+#   E_DOMAIN_IN_USE when the domain is already in use
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   E_DOMAIN_IN_USE (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   requirements::domain_is_available 'app.localhost'
+#--------------------------------------------------
+requirements::domain_is_available() {
+    local domain
+    local output
+    local project_name
+
+    domain="$1"
+    project_name="${domain%.localhost}"
+
+    output="$(docker ps --filter "label=com.docker.compose.project=${project_name}" -q 2>/dev/null)"
+
+    if [[ -n "${output}" ]]
+    then
+        output::print_error "docker project '${project_name}' is already running" \
+            "two projects named '${project_name}' would build and run the same containers and images; stop it or use a different domain"
+
+        return "${E_DOMAIN_IN_USE}"
+    fi
+
+    output::print_success "domain '${domain}' is available"
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::domain_is_available
+
+#--------------------------------------------------
+# Function:
+#   requirements::main <domain>
 #
 # Description:
 #   Main script of this lib. Ensure the host has every requirements to proceed
 #   with the installation setup.
 #
 # Arguments:
-#   N/A
+#   <domain>  The domain we want to use in development for the new project
 #
 # Returns:
 #   0 when all requirements are met
 #   E_SOFTWARE_REQUIREMENTS when one software is not installed
 #   E_DOCKER_DOWN when docker is not available (not up)
+#   E_DOMAIN_IN_USE when the specified domain is already in use
 #
 # Outputs:
 #   Writes everything to stdout
 #
 # Globals:
 #   E_DOCKER_DOWN           (read)
+#   E_DOMAIN_IN_USE         (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
 #
 # Side Effects:
 #   N/A
 #
 # Example:
-#   requirements::main
+#   requirements::main 'app.localhost'
 #--------------------------------------------------
 requirements::main() {
+    local domain
     local -i exit_status
 
     output::print_stage '🔍' 'Checking prerequisites'
 
+    domain="$1"
     exit_status=0
 
     requirements::docker_is_installed || exit_status=$?
@@ -137,6 +189,7 @@ requirements::main() {
     fi
 
     requirements::docker_is_running || return $?
+    requirements::domain_is_available "${domain}" || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f requirements::main
 
