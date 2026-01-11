@@ -57,6 +57,105 @@ Describe 'lib/20-project-init.sh'
     End
 
     # ==========================================================================
+    # project::init::import_templates
+    # ==========================================================================
+    Describe 'project::init::import_templates'
+
+        It 'imports template files into the installation directory when templates are copied successfully'
+            wrapper::project::init::import_templates() {
+                local exit_status
+                local fake_root
+                local install_dir
+                local original_project_root
+
+                install_dir="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+                fake_root="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+
+                mkdir -p "${fake_root}/templates/nested"
+                printf 'hello\n' > "${fake_root}/templates/file.txt"
+                printf 'world\n' > "${fake_root}/templates/nested/file2.txt"
+
+                original_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${fake_root}"
+                project::init::import_templates "${install_dir}"
+                exit_status=$?
+                PROJECT_ROOT="${original_project_root}"
+
+                printf '%s\n' "$(cat "${install_dir}/file.txt" || true)"
+                printf '%s\n' "$(cat "${install_dir}/nested/file2.txt" || true)"
+
+                rm -rf "${install_dir}" "${fake_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::import_templates
+            The status should be success
+            The stdout should include 'template files imported'
+            The stdout should include 'hello'
+            The stdout should include 'world'
+            The stderr should be blank
+        End
+
+        It 'does not import var folder if present in the template dir'
+            wrapper::project::init::import_templates() {
+                local exit_status
+                local fake_root
+                local install_dir
+                local original_project_root
+
+                install_dir="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+                fake_root="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+
+                mkdir -p "${fake_root}/templates/var"
+
+                original_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${fake_root}"
+                project::init::import_templates "${install_dir}"
+                exit_status=$?
+                PROJECT_ROOT="${original_project_root}"
+
+                if [[ -d "${install_dir}/var" ]]
+                then
+                    printf 'Error: var folder not removed\n'
+                fi
+
+                rm -rf "${install_dir}" "${fake_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::import_templates
+            The status should be success
+            The stdout should include 'template files imported'
+            The stdout should not include 'var folder not removed'
+            The stderr should be blank
+        End
+
+        It 'fails when template copying fails'
+            wrapper::project::init::import_templates() {
+                cp() {
+                    printf '%s\n' 'mock cp failure'
+                    return 1
+                }
+
+                project::init::import_templates /tmp/install-dir
+                local exit_status=$?
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::import_templates
+            The status should equal "${E_TEMPLATES_NOT_IMPORTED}"
+            The stdout should include "cannot import templates to '/tmp/install-dir'"
+            The stdout should include 'check permissions'
+            The stdout should include 'mock cp failure'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # project::init::main
     # ==========================================================================
     Describe 'project::init::main'
@@ -64,6 +163,7 @@ Describe 'lib/20-project-init.sh'
         # stub this function so output can be blank and fail if something is output
         output::print_stage() { :; }
         project::init::create_dir() { :; }
+        project::init::import_templates() { :; }
 
         It 'succeeds when all subfunctions succeed'
             When call project::init::main /tmp-not-used
@@ -74,6 +174,15 @@ Describe 'lib/20-project-init.sh'
 
         It 'fails when it can not create directory'
             project::init::create_dir() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when templates import fails'
+            project::init::import_templates() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
             When call project::init::main /tmp-not-used
             The status should equal 99

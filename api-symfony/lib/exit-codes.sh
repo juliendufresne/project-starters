@@ -25,9 +25,11 @@ readonly E_DOCKER_DOWN=4               # Docker daemon not running
 readonly E_DOMAIN_IN_USE=5             # Domain already in use
 # 20-project-init.sh
 readonly E_DIR_NOT_CREATED=6           # Install directory could not be created
+readonly E_TEMPLATES_NOT_IMPORTED=7    # Template copy failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
 export E_DOCKER_DOWN
 export E_DOMAIN_IN_USE
 export E_DIR_NOT_CREATED
+export E_TEMPLATES_NOT_IMPORTED

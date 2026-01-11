@@ -266,6 +266,7 @@ setup::main::interrupt() {
 #   E_DOCKER_DOWN when Docker daemon not running
 #   E_DOMAIN_IN_USE when Domain already in use
 #   E_DIR_NOT_CREATED when Install directory could not be created
+#   E_TEMPLATES_NOT_IMPORTED when Template copy failed
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
