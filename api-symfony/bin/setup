@@ -164,9 +164,9 @@ setup::main::parse_args() {
 #
 # Description:
 #   Entry point of the setup script. Parses command-line arguments and
-#   dispatches based on the result: success continues, --help short-
-#   circuits to a successful exit, any other failure propagates its
-#   status to the caller.
+#   dispatches based on the result; on success, runs the prerequisites
+#   check before any other work. --help short-circuits to a successful
+#   exit; any other failure propagates its status to the caller.
 #
 # Arguments:
 #   --domain <domain>  Local development domain (default: app.localhost)
@@ -176,17 +176,20 @@ setup::main::parse_args() {
 # Returns:
 #   E_SUCCESS when the setup completes successfully
 #   E_ARGS when argument parsing fails
+#   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
 #
 # Outputs:
-#   Writes nothing directly; delegates output to setup::main::parse_args
+#   Writes stage headers and progress messages to stdout via requirements::main
+#   Delegates argument error output to setup::main::parse_args
 #
 # Globals:
-#   E_ARGS    (read)
-#   E_HELP    (read)
-#   E_SUCCESS (read)
+#   E_ARGS                  (read)
+#   E_HELP                  (read)
+#   E_SOFTWARE_REQUIREMENTS (read)
+#   E_SUCCESS               (read)
 #
 # Side Effects:
-#   N/A
+#   Runs requirements::main to check host prerequisites
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -207,6 +210,10 @@ setup::main() {
             return "${exit_status}"
             ;;
     esac
+
+    requirements::main
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main
 
@@ -232,6 +239,8 @@ fi
 source "${PROJECT_ROOT}/lib/exit-codes.sh"
 # shellcheck source=output.sh
 source "${PROJECT_ROOT}/lib/output.sh"
+# shellcheck source=10-requirements.sh
+source "${PROJECT_ROOT}/lib/10-requirements.sh"
 
 # ─── Execute ──────────────────────────────────────────────────────────────────
 

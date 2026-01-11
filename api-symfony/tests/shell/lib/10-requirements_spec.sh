@@ -1,0 +1,71 @@
+Describe 'lib/10-requirements.sh'
+    TEST_FLAG=true
+    Include lib/10-requirements.sh
+
+    # Isolate PATH so real system binaries are not found.
+    # Shell functions (mocks) are still resolved by name, so Mock still works.
+    empty_path() { PATH="/no-such-path-$$"; }
+
+    # ==========================================================================
+    # requirements::docker_is_installed
+    # ==========================================================================
+    Describe 'requirements::docker_is_installed'
+
+        BeforeAll 'empty_path'
+
+        It 'succeeds when docker is available'
+            docker() { :; }
+
+            When call requirements::docker_is_installed
+            The status should be success
+            The stdout should include 'docker is installed and accessible'
+            The stderr should be blank
+        End
+
+        It 'succeeds and outputs nothing when docker is available and parameter is set to 1'
+            docker() { :; }
+
+            When call requirements::docker_is_installed 1
+            The status should be success
+            The stdout should not include 'docker is installed and accessible'
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not installed'
+            When call requirements::docker_is_installed
+            The status should equal 1
+            The stdout should include 'docker is not installed or not accessible'
+            The stdout should include 'install Docker: https://docs.docker.com/get-docker'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # requirements::main
+    # ==========================================================================
+    Describe 'requirements::main'
+
+        # stub this function so output can be blank and fail if something is output
+        output::print_stage() { :; }
+        requirements::docker_is_installed() { :; }
+
+        It 'succeeds when all requirements are met'
+            When call requirements::main
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not in PATH'
+            requirements::docker_is_installed() { return 2; }
+
+            When call requirements::main
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+End

@@ -19,5 +19,8 @@ export E_ARGS
 ## bin/setup specific
 
 readonly E_HELP=100                    # [internal] only used internally because exit makes shellspec fail
+# 10-requirements.sh
+readonly E_SOFTWARE_REQUIREMENTS=3     # One (or more) software used by this script is not installed
 
 export E_HELP
+export E_SOFTWARE_REQUIREMENTS

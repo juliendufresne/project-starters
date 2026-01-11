@@ -139,6 +139,7 @@ Describe 'bin/setup'
     Describe 'setup::main'
 
         setup::main::parse_args() { DOMAIN='custom.localhost'; INSTALL_DIR='/tmp/not-used'; }
+        requirements::main() { :; }
 
         It 'succeeds when all underlying functions succeed'
             When call setup::main
@@ -161,6 +162,15 @@ Describe 'bin/setup'
 
             When call setup::main
             The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'propagates error when requirements::main fails'
+            requirements::main() { return 99; }
+
+            When call setup::main
+            The status should equal 99
             The stdout should be blank
             The stderr should be blank
         End

@@ -16,6 +16,7 @@ Bootstrap a new Symfony project from the starter template.
   {GREEN} 0{RESET}  Success
   {RED} 1{RESET}  General error
   {RED} 2{RESET}  Argument error
+  {RED} 3{RESET}  One (or more) software used by this script is not installed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

@@ -55,6 +55,53 @@ output::help() {
 
 #--------------------------------------------------
 # Function:
+#   output::print_error <stage> <hint> [<output>]
+#
+# Description:
+#   Prints an error line for the main script
+#
+# Arguments:
+#   <stage>   Stage where the error occurred
+#   <hint>    A hint message on how to solve the issue
+#   <output>  (optional) Command output to display below the hint
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes to stdout
+#
+# Globals:
+#   GRAY  (read)
+#   RED   (read)
+#   RESET (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   output::print_error 'Argument parsing' '--domain requires a value'
+#--------------------------------------------------
+output::print_error() {
+    local hint
+    local output
+    local stage
+
+    hint="$2"
+    output="${3:-}"
+    stage="$1"
+
+    printf '  %b✗ %s%b\n' "${RED}" "${stage}" "${RESET}"
+    printf '    %b%s%b\n' "${GRAY}" "${hint}" "${RESET}"
+    if [[ -n "${output}" ]]
+    then
+        printf '\n%s\n' "${output}"
+    fi
+}
+[[ -v TEST_FLAG ]] || readonly -f output::print_error
+
+#--------------------------------------------------
+# Function:
 #   output::print_parse_error <message>
 #
 # Description:
@@ -89,6 +136,68 @@ output::print_parse_error() {
     printf "%bTry 'setup --help' for more information.%b\n" "${GRAY}" "${RESET}" >&2
 }
 [[ -v TEST_FLAG ]] || readonly -f output::print_parse_error
+
+#--------------------------------------------------
+# Function:
+#   output::print_stage <icon> <title>
+#
+# Description:
+#   Prints a message to tell the user at what stage we are
+#
+# Arguments:
+#   <icon>   An icon/emoji representing the stage
+#   <title>  The title of the stage
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   output::print_stage '🔧' 'Project initialization'
+#--------------------------------------------------
+output::print_stage() {
+    printf '\n%s %s...\n\n' "$1" "$2"
+}
+[[ -v TEST_FLAG ]] || readonly -f output::print_stage
+
+#--------------------------------------------------
+# Function:
+#   output::print_success <message>
+#
+# Description:
+#   Prints a message when a step succeeds
+#
+# Arguments:
+#   <message>  The message to display
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes to stdout
+#
+# Globals:
+#   GREEN (read)
+#   RESET (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   output::print_success 'Found config file'
+#--------------------------------------------------
+output::print_success() {
+    printf '  %b✓%b %s\n' "${GREEN}" "${RESET}" "$1"
+}
+[[ -v TEST_FLAG ]] || readonly -f output::print_success
 
 # ─── Constants / globals ──────────────────────────────────────────────────────
 
