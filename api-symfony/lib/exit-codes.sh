@@ -33,3 +33,11 @@ export E_DOCKER_DOWN
 export E_DOMAIN_IN_USE
 export E_DIR_NOT_CREATED
 export E_TEMPLATES_NOT_IMPORTED
+
+## docker-tag-find specific
+
+readonly E_DOCKER_TAG_CACHE_FOLDER=3            # Could not create the cache folder
+readonly E_DOCKER_TAG_REPOSITORY_NOT_FOUND=4    # Could not fetch the repository from docker hub
+
+export E_DOCKER_TAG_CACHE_FOLDER
+export E_DOCKER_TAG_REPOSITORY_NOT_FOUND
