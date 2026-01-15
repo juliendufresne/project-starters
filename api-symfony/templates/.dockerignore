@@ -13,6 +13,7 @@ var/
 
 # Development and tooling artefacts
 .git/
+dev-tools/
 docs/
 
 # Exclude ops/docker except for the files the Dockerfile COPYs into the image

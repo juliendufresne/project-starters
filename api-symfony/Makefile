@@ -55,6 +55,7 @@ lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markd
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
 		--check "**/*.{json,yaml,yml,md,js,cjs}"
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: fix-prettier
 fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, Markdown, JS)
@@ -68,6 +69,7 @@ fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, M
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
 		--write "**/*.{json,yaml,yml,md,js,cjs}" | grep -v '(unchanged)' || true
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: test-shell
 test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/

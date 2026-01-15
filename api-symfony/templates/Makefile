@@ -3,10 +3,17 @@
 export DEV_IMAGE
 
 DEV_IMAGE ?= dev-tools
+_TTY := $(shell [ -t 0 ] && printf -- '-t')
+_DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
+
+comma := ,
 
 _D := \033[2m
+_C := \033[36m
 _R := \033[0m
-log = printf "$(_D)  $$ %s$(_R)\n" "$(1)"
+log   = printf "$(_D)  $$ %s$(_R)\n" "$(1)"
+# highlights command ($2) run inside docker ($1)
+log_c = printf "$(_D)  $$ %s$(_R) $(_C)%s$(_R)\n" "$(1)" "$(2)"
 
 .DEFAULT_GOAL := help
 
@@ -16,7 +23,7 @@ log = printf "$(_D)  $$ %s$(_R)\n" "$(1)"
 clean: ## Remove all generated files
 	@for file in ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
 
-##@ ── Dev toolbox ─────────────────────────────────────────────────────────────
+##@ ── Tools container lifecycle ───────────────────────────────────────────────
 
 .PHONY: tools-build
 tools-build: ## Build the dev toolbox image from ops/docker/dev-tools/Dockerfile
@@ -45,6 +52,34 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 	@$(MAKE) --no-print-directory tools-build
 	@mkdir -p $(dir $@)
 	@touch $@
+
+##@ ── Linters & analysis ──────────────────────────────────────────────────────
+
+.PHONY: lint-prettier
+lint-prettier: tools-ensure ## Check formatting with Prettier (YAML, JS)
+	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--check "**/*.{yaml$(comma)yml$(comma)js$(comma)cjs}")
+	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--check "**/*.{yaml,yml,js,cjs}"
+
+.PHONY: fix-prettier
+fix-prettier: tools-ensure ## Format files in place with Prettier (YAML, JS)
+	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--write "**/*.{yaml$(comma)yml$(comma)js$(comma)cjs}")
+	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
+		--config dev-tools/prettier.config.cjs \
+		--ignore-path dev-tools/.prettierignore \
+		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+		--write "**/*.{yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 

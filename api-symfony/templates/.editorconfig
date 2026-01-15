@@ -1,3 +1,9 @@
+# Notes:
+# - This file is intended to be the same for many projects. It defines some
+#   extension you might not use and that's totally fine.
+# - shell scripts requires 4 spaces indent. They sometimes omit their file
+#   extension which is why default indent_size is 4.
+
 root = true
 
 [*]
@@ -8,6 +14,14 @@ trim_trailing_whitespace = true
 indent_style = space
 # includes bash script with no extension
 indent_size = 4
+
+# JavaScript / TypeScript (all variants)
+[*.{js,jsx,ts,tsx,mjs,cjs}]
+indent_size = 2
+
+# Config & data files
+[*.{yaml,yml}]
+indent_size = 2
 
 # Makefiles MUST use tabs
 [Makefile]

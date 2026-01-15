@@ -1,0 +1,33 @@
+# docker/compose.yaml
+# Run from repo root: docker compose -f docker/compose.yaml up -d
+# .env is auto-loaded (same directory as this file). env.local is also
+# loaded if present (gitignored — use it for local credential overrides).
+name: ${PROJECT_NAME:-app}
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: ops/docker/app/Dockerfile
+      target: dev
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      COMPOSER_CACHE_DIR: /composer-cache
+    volumes:
+      - ../../:/app
+      - composer_cache:/composer-cache
+      - caddy_data:/data
+      - caddy_config:/config
+    working_dir: /app
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
+    user: '${HOST_UID:-1000}:${HOST_GID:-1000}'
+
+volumes:
+  composer_cache:
+  caddy_data:
+  caddy_config:
