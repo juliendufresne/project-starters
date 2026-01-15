@@ -7,6 +7,32 @@ Describe 'lib/10-requirements.sh'
     empty_path() { PATH="/no-such-path-$$"; }
 
     # ==========================================================================
+    # requirements::jq
+    # ==========================================================================
+    Describe 'requirements::jq'
+
+        BeforeAll 'empty_path'
+
+        It 'succeeds when jq is available'
+            jq() { :; }
+
+            When call requirements::jq
+            The status should be success
+            The stdout should include 'jq is installed and accessible'
+            The stderr should be blank
+        End
+
+        It 'fails when jq is not in PATH'
+            When call requirements::jq
+            The status should equal 1
+            The stdout should include 'jq is not installed or not accessible'
+            The stdout should include 'install jq: https://jqlang.org/download/'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::docker_is_installed
     # ==========================================================================
     Describe 'requirements::docker_is_installed'
@@ -100,6 +126,7 @@ Describe 'lib/10-requirements.sh'
 
         # stub this function so output can be blank and fail if something is output
         output::print_stage() { :; }
+        requirements::jq() { :; }
         requirements::docker_is_installed() { :; }
         requirements::docker_is_running() { :; }
         requirements::domain_is_available() { :; }
@@ -111,8 +138,29 @@ Describe 'lib/10-requirements.sh'
             The stderr should be blank
         End
 
+        It 'fails when jq is not in PATH'
+            requirements::jq() { return 2; }
+            requirements::docker_is_installed() { :; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
         It 'fails when docker is not in PATH'
+            requirements::jq() { :; }
             requirements::docker_is_installed() { return 2; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when jq and docker are not in PATH'
+            requirements::jq() { return 2; }
+            requirements::docker_is_installed() { return 4; }
 
             When call requirements::main 'app.localhost'
             The status should equal "${E_SOFTWARE_REQUIREMENTS}"

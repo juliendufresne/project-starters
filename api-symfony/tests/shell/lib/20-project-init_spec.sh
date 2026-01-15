@@ -187,6 +187,120 @@ Describe 'lib/20-project-init.sh'
     End
 
     # ==========================================================================
+    # project::init::update_dockerfile
+    # ==========================================================================
+    Describe 'project::init::update_dockerfile'
+
+        It 'succeeds and edits Dockerfile'
+            docker::tag::finder::main() { printf '1.1.1-php2.2.2-alpine'; }
+            docker() { [[ "$*" != *inspect* ]] || printf 'dunglas/frankenphp@sha256:160923ef4c4c020e65b7431a14e4e2874825c106fab6630d0332d2ab475907dd'; }
+
+            wrapper::project::init::update_dockerfile() {
+                local dir
+                local exit_status
+
+                dir="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+                mkdir -p "${dir}/ops/docker/app"
+                cat > "${dir}/ops/docker/app/Dockerfile" <<- DOCKERFILE_EOF
+					{PHP version}
+					{FrankenPHP version}
+					FROM replace_me_with_digest
+				DOCKERFILE_EOF
+                project::init::update_dockerfile "${dir}" /tmp/not-used
+                exit_status=$?
+                cat "${dir}/ops/docker/app/Dockerfile"
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::update_dockerfile
+            The status should be success
+            The line 1 of stdout should include 'finding latest FrankenPHP docker image'
+            The line 2 of stdout should include 'latest FrankenPHP docker image: dunglas/frankenphp:1.1.1-php2.2.2-alpine'
+            The stdout should include 'FROM dunglas/frankenphp@sha256:160923ef4c4c020e65b7431a14e4e2874825c106fab6630d0332d2ab475907dd'
+            The stdout should include '1.1.1'
+            The stdout should include '2.2.2'
+            The stderr should be blank
+        End
+
+        It 'fails when docker::tag::finder::main fails'
+            docker::tag::finder::main() { printf 'output is displayed'; return 2; }
+
+            When call project::init::update_dockerfile /tmp/not-used /tmp/not-used
+            The status should equal "${E_DOCKERFILE}"
+            The stdout should include 'unable to find latest docker tags'
+            The stdout should include 'output is displayed'
+            The stderr should be blank
+        End
+
+        It 'fails when no tags are found'
+            docker::tag::finder::main() { printf 'not a valid tag'; }
+
+            When call project::init::update_dockerfile /tmp/not-used /tmp/not-used
+            The status should equal "${E_DOCKERFILE}"
+            The stdout should include 'image dunglas/frankenphp has no tags corresponding to the pattern'
+            The stdout should not include 'not a valid tag'
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not able to pull image'
+            docker::tag::finder::main() { printf '1.1.1-php2.2.2-alpine'; }
+            docker() { printf 'output is displayed'; return 99; }
+
+            When call project::init::update_dockerfile /tmp/not-used /tmp/not-used
+            The status should equal "${E_DOCKERFILE}"
+            The stdout should include 'latest FrankenPHP docker image: dunglas/frankenphp:1.1.1-php2.2.2-alpine'
+            The stdout should include 'unable to pull docker image'
+            The stdout should include 'output is displayed'
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not able to inspect image'
+            docker::tag::finder::main() { printf '1.1.1-php2.2.2-alpine'; }
+            docker() { [[ "$*" != *inspect* ]] || { printf 'output is displayed\n'; return 99; } }
+
+            When call project::init::update_dockerfile /tmp/not-used /tmp/not-used
+            The status should equal "${E_DOCKERFILE}"
+            The stdout should include 'latest FrankenPHP docker image: dunglas/frankenphp:1.1.1-php2.2.2-alpine'
+            The stdout should include 'docker inspect'
+            The stdout should include '# fails'
+            The stdout should include 'output is displayed'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # project::init::create_composer_files
+    # ==========================================================================
+    Describe 'project::init::create_composer_files'
+
+        It 'creates composer.json and composer.lock'
+            wrapper::project::init::create_composer_files() {
+                local dir
+                local exit_status
+
+                dir="$(mktemp -d -t shellspec-20-project-init-XXXXXXXXXX)"
+                project::init::create_composer_files "${dir}"
+                exit_status=$?
+                cat "${dir}/composer.json"
+                cat "${dir}/composer.lock"
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::project::init::create_composer_files
+            The status should be success
+            The stdout should include '{}'
+            The stdout should include 'dumb composer.(json|lock) created'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # project::init::main
     # ==========================================================================
     Describe 'project::init::main'
@@ -196,6 +310,8 @@ Describe 'lib/20-project-init.sh'
         project::init::create_dir() { :; }
         project::init::import_templates() { :; }
         project::init::update_dot_env() { :; }
+        project::init::update_dockerfile() { :; }
+        project::init::create_composer_files() { :; }
 
         It 'succeeds when all subfunctions succeed'
             When call project::init::main /tmp-not-used 'app.localhost'
@@ -222,8 +338,26 @@ Describe 'lib/20-project-init.sh'
             The stderr should equal 'error'
         End
 
-        It 'fails when dot env update fails'
+        It 'fails when it cannot update .env file'
             project::init::update_dot_env() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used 'app.localhost'
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when it cannot update Dockerfile'
+            project::init::update_dockerfile() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used 'app.localhost'
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when it cannot create composer.json|.lock files'
+            project::init::create_composer_files() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
             When call project::init::main /tmp-not-used 'app.localhost'
             The status should equal 99

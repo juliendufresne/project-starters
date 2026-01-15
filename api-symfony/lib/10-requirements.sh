@@ -9,6 +9,44 @@ set -euo pipefail
 
 #--------------------------------------------------
 # Function:
+#   requirements::jq
+#
+# Description:
+#   Ensure jq tool is installed on the host
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when requirement is met
+#   1 when jq is not installed
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   requirements::jq
+#--------------------------------------------------
+requirements::jq() {
+    if ! command -v jq &>/dev/null
+    then
+        output::print_error 'jq is not installed or not accessible' 'install jq: https://jqlang.org/download/'
+
+        return 1
+    fi
+
+    output::print_success 'jq is installed and accessible'
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::jq
+
+#--------------------------------------------------
+# Function:
 #   requirements::docker_is_installed [<show-success>]
 #
 # Description:
@@ -181,7 +219,8 @@ requirements::main() {
     domain="$1"
     exit_status=0
 
-    requirements::docker_is_installed || exit_status=$?
+    requirements::jq || exit_status=$?
+    requirements::docker_is_installed "${exit_status}" || exit_status=$?
 
     if [[ "${exit_status}" -ne 0 ]]
     then

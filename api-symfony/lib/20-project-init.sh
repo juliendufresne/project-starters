@@ -155,13 +155,159 @@ project::init::update_dot_env() {
 
 #--------------------------------------------------
 # Function:
+#   project::init::update_dockerfile <install-dir>
+#
+# Description:
+#   Fetch the latest dunglas/frankenphp alpine tag from Docker Hub,
+#   pull the image to get its digest, then replace placeholder base
+#   image and version tokens in the project Dockerfile.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the Dockerfile is updated successfully
+#   E_DOCKERFILE when the tag lookup, pull or inspect fails
+#
+# Outputs:
+#   Progress messages and errors to stdout
+#
+# Globals:
+#   E_DOCKERFILE (read)
+#
+# Side Effects:
+#   Modifies docker/app/Dockerfile in the installation directory
+#   Pulls a Docker image to the local daemon
+#
+# Example:
+#   project::init::update_dockerfile "~/my-new-project"
+#--------------------------------------------------
+project::init::update_dockerfile() {
+    local digest
+    local docker_image
+    local frankenphp_version
+    local install_dir
+    local output
+    local php_version
+    local selected_tag
+    local tag_pattern
+    local tmp_file
+
+    install_dir="$1"
+
+    output::print_pending 'finding latest FrankenPHP docker image'
+
+    tmp_file="$(mktemp -t setup.XXXXXXXXXX)"
+
+    if ! docker::tag::finder::main --max-pages 10 --page-size 100 dunglas/frankenphp &> "${tmp_file}"
+    then
+        output="$(cat "${tmp_file}")"
+        output::print_error 'finding latest FrankenPHP docker image' 'unable to find latest docker tags\n%s\n' "${output}"
+        rm "${tmp_file}"
+
+        return "${E_DOCKERFILE}"
+    fi
+
+    tag_pattern='^([0-9]+\.[0-9]+\.[0-9]+)-php([0-9]+.[0-9]+.[0-9]+)-alpine$'
+    selected_tag="$(sort -rV <"${tmp_file}" | grep -E "${tag_pattern}" | head -n 1)"
+    rm -f "${tmp_file}"
+
+    if [[ -z "${selected_tag}" ]]
+    then
+        output::print_error 'finding latest FrankenPHP docker image' \
+            "image dunglas/frankenphp has no tags corresponding to the pattern '${tag_pattern}'\n"
+
+        return "${E_DOCKERFILE}"
+    fi
+
+    docker_image="dunglas/frankenphp:${selected_tag}"
+    output::print_success "latest FrankenPHP docker image: ${docker_image}"
+
+    output::print_pending 'pulling FrankenPHP docker image'
+
+    if ! output="$(docker pull "${docker_image}" 2>&1)"
+    then
+        output::print_error 'pulling FrankenPHP docker image' 'unable to pull docker image' "${output}"
+
+        return "${E_DOCKERFILE}"
+    fi
+
+    if ! digest="$(docker inspect -f '{{ index .RepoDigests 0 }}' "${docker_image}" 2>&1)"
+    then
+        output::print_error 'pulling FrankenPHP docker image' \
+            "\$ docker inspect -f '{{ index .RepoDigests 0 }}' ${docker_image} # fails" "${digest}"
+
+        return "${E_DOCKERFILE}"
+    fi
+
+    [[ "${selected_tag}" =~ ${tag_pattern} ]]
+    frankenphp_version="${BASH_REMATCH[1]}"
+    php_version="${BASH_REMATCH[2]}"
+
+    tmp_file="$(mktemp -t setup.XXXXXXXXXX)"
+    sed -e "s|^FROM replace_me_with_digest|FROM ${digest}|g" \
+        -e "s/{PHP version}/${php_version}/g" \
+        -e "s/{FrankenPHP version}/${frankenphp_version}/g" \
+        "${install_dir}/ops/docker/app/Dockerfile" > "${tmp_file}"
+    mv "${tmp_file}" "${install_dir}/ops/docker/app/Dockerfile"
+
+    output::print_success 'dockerfile file customized'
+}
+[[ -v TEST_FLAG ]] || readonly -f project::init::update_dockerfile
+
+#--------------------------------------------------
+# Function:
+#   project::init::create_composer_files <install-dir>
+#
+# Description:
+#   Create placeholder composer.json and composer.lock files so
+#   the Docker image can be built before a real Symfony project
+#   exists. These files are removed once the image is built.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a success message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Creates composer.json and composer.lock in the installation
+#   directory
+#
+# Example:
+#   project::init::create_composer_files "~/my-new-project"
+#--------------------------------------------------
+project::init::create_composer_files() {
+    local install_dir
+
+    install_dir="$1"
+
+    # Provide placeholder composer files so the Docker image can be built before a real
+    # Symfony project exists. The vendor stage requires composer.json and composer.lock
+    # to be present in the build context; they are removed once the image is built.
+    printf '{}\n' | tee "${install_dir}/composer.json" > "${install_dir}/composer.lock"
+
+    output::print_success 'dumb composer.(json|lock) created'
+}
+[[ -v TEST_FLAG ]] || readonly -f project::init::create_composer_files
+
+#--------------------------------------------------
+# Function:
 #   project::init::main <install-dir> <domain>
 #
 # Description:
 #   Orchestrate the project initialization stage: ensure the
-#   installation directory exists, copy the template tree into it
-#   and configure ops/docker/.env with the chosen domain so
-#   subsequent steps have a Symfony-shaped tree to operate on.
+#   installation directory exists, copy the template tree into it,
+#   configure ops/docker/.env with the chosen domain, customize the
+#   imported Dockerfile with the latest FrankenPHP image, and drop
+#   placeholder composer files so subsequent steps have a buildable
+#   Symfony-shaped tree to operate on.
 #
 # Arguments:
 #   <install-dir>  The directory where to install the new project
@@ -170,6 +316,7 @@ project::init::update_dot_env() {
 # Returns:
 #   0 when all tasks are done successfully
 #   E_DIR_NOT_CREATED when the directory cannot be created
+#   E_DOCKERFILE when the Dockerfile update fails
 #   E_TEMPLATES_NOT_IMPORTED when template copy fails
 #
 # Outputs:
@@ -177,6 +324,7 @@ project::init::update_dot_env() {
 #
 # Globals:
 #   E_DIR_NOT_CREATED        (read)
+#   E_DOCKERFILE             (read)
 #   E_TEMPLATES_NOT_IMPORTED (read)
 #   PROJECT_ROOT             (read)
 #
@@ -184,6 +332,8 @@ project::init::update_dot_env() {
 #   Creates the installation directory if it does not already exist
 #   Copies the template tree into the installation directory
 #   Removes var/ from the installation directory if present
+#   Updates docker/app/Dockerfile with the latest FrankenPHP image
+#   Creates placeholder composer.json and composer.lock files
 #
 # Example:
 #   project::init::main "~/my-new-project" "app.localhost"
@@ -210,6 +360,14 @@ project::init::main() {
     project::init::update_dot_env "${install_dir}" "${domain}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::update_dockerfile "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::create_composer_files "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
 [[ -v TEST_FLAG ]] || readonly -f project::init::main
 
@@ -225,6 +383,8 @@ fi
 
 # ─── Imports ──────────────────────────────────────────────────────────────────
 
+# shellcheck source=docker-tag-finder.sh
+source "${PROJECT_ROOT}/lib/docker-tag-finder.sh"
 # shellcheck source=exit-codes.sh
 source "${PROJECT_ROOT}/lib/exit-codes.sh"
 # shellcheck source=output.sh

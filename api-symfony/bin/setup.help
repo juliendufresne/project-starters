@@ -21,6 +21,7 @@ Bootstrap a new Symfony project from the starter template.
   {RED} 5{RESET}  Domain already in use
   {RED} 6{RESET}  Install directory could not be created
   {RED} 7{RESET}  Template copy failed
+  {RED} 8{RESET}  Dockerfile customization failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}
