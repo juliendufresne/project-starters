@@ -314,6 +314,7 @@ Describe 'bin/setup'
         requirements::main() { :; }
         project::init::main() { :; }
         symfony::bootstrap::main() { :; }
+        reconcile::main() { :; }
 
         It 'succeeds when all underlying functions succeed'
             When call setup::main
@@ -360,6 +361,15 @@ Describe 'bin/setup'
 
         It 'propagates error when symfony::bootstrap::main fails'
             symfony::bootstrap::main() { return 99; }
+
+            When call setup::main
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'propagates error when reconcile::main fails'
+            reconcile::main() { return 99; }
 
             When call setup::main
             The status should equal 99

@@ -29,6 +29,8 @@ readonly E_TEMPLATES_NOT_IMPORTED=7    # Template copy failed
 readonly E_DOCKERFILE=8                # Dockerfile customization failed
 # 30-symfony-bootstrap.sh
 readonly E_COMPOSER_SKELETON=9         # Symfony skeleton install failed
+# 40-reconcile.sh
+readonly E_RECONCILE_CLEANUP=10        # Removing some useless scaffold files and directories fail
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -38,6 +40,7 @@ export E_DIR_NOT_CREATED
 export E_TEMPLATES_NOT_IMPORTED
 export E_DOCKERFILE
 export E_COMPOSER_SKELETON
+export E_RECONCILE_CLEANUP
 
 ## docker-tag-find specific
 

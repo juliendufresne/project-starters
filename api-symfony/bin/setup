@@ -269,6 +269,7 @@ setup::main::interrupt() {
 #   E_TEMPLATES_NOT_IMPORTED when Template copy failed
 #   E_DOCKERFILE when Dockerfile customization failed
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
+#   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -286,6 +287,7 @@ setup::main::interrupt() {
 #   Runs requirements::main to check host prerequisites
 #   Runs project::init::main to initialize the project directory
 #   Runs symfony::bootstrap::main to install the Symfony skeleton inside the install dir
+#   Runs reconcile::main to reconcile scaffold with committed versions inside the install dir
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -322,6 +324,10 @@ setup::main() {
     symfony::bootstrap::main "${INSTALL_DIR}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    reconcile::main "${INSTALL_DIR}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main
 
@@ -353,6 +359,8 @@ source "${PROJECT_ROOT}/lib/10-requirements.sh"
 source "${PROJECT_ROOT}/lib/20-project-init.sh"
 # shellcheck source=30-symfony-bootstrap.sh
 source "${PROJECT_ROOT}/lib/30-symfony-bootstrap.sh"
+# shellcheck source=40-reconcile.sh
+source "${PROJECT_ROOT}/lib/40-reconcile.sh"
 
 # ─── Execute ──────────────────────────────────────────────────────────────────
 
