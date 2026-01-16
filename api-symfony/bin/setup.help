@@ -22,6 +22,7 @@ Bootstrap a new Symfony project from the starter template.
   {RED} 6{RESET}  Install directory could not be created
   {RED} 7{RESET}  Template copy failed
   {RED} 8{RESET}  Dockerfile customization failed
+  {RED} 9{RESET}  Symfony skeleton install failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

@@ -28,6 +28,9 @@ tools-ensure: ## Build the dev toolbox image when it is missing or its inputs ch
 .PHONY: clean
 clean: ## clean every generated files
 	@! [ -d var ] || { printf 'Removing directory var/ … '; rm -r var; printf 'done\n'; }
+	@printf 'Cleaning templates/\n'
+	@$(MAKE) --no-print-directory -C templates $@
+	@printf 'Cleaning templates/ done\n'
 
 .PHONY: lint
 lint: lint-shell lint-prettier ## Run all linters

@@ -268,6 +268,7 @@ setup::main::interrupt() {
 #   E_DIR_NOT_CREATED when Install directory could not be created
 #   E_TEMPLATES_NOT_IMPORTED when Template copy failed
 #   E_DOCKERFILE when Dockerfile customization failed
+#   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -284,6 +285,7 @@ setup::main::interrupt() {
 # Side Effects:
 #   Runs requirements::main to check host prerequisites
 #   Runs project::init::main to initialize the project directory
+#   Runs symfony::bootstrap::main to install the Symfony skeleton inside the install dir
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -316,6 +318,10 @@ setup::main() {
     project::init::main "${INSTALL_DIR}" "${DOMAIN}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::main "${INSTALL_DIR}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main
 
@@ -345,6 +351,8 @@ source "${PROJECT_ROOT}/lib/output.sh"
 source "${PROJECT_ROOT}/lib/10-requirements.sh"
 # shellcheck source=20-project-init.sh
 source "${PROJECT_ROOT}/lib/20-project-init.sh"
+# shellcheck source=30-symfony-bootstrap.sh
+source "${PROJECT_ROOT}/lib/30-symfony-bootstrap.sh"
 
 # ─── Execute ──────────────────────────────────────────────────────────────────
 

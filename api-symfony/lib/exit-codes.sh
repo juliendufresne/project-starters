@@ -27,6 +27,8 @@ readonly E_DOMAIN_IN_USE=5             # Domain already in use
 readonly E_DIR_NOT_CREATED=6           # Install directory could not be created
 readonly E_TEMPLATES_NOT_IMPORTED=7    # Template copy failed
 readonly E_DOCKERFILE=8                # Dockerfile customization failed
+# 30-symfony-bootstrap.sh
+readonly E_COMPOSER_SKELETON=9         # Symfony skeleton install failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -35,6 +37,7 @@ export E_DOMAIN_IN_USE
 export E_DIR_NOT_CREATED
 export E_TEMPLATES_NOT_IMPORTED
 export E_DOCKERFILE
+export E_COMPOSER_SKELETON
 
 ## docker-tag-find specific
 

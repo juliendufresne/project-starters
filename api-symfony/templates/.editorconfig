@@ -26,3 +26,8 @@ indent_size = 2
 # Makefiles MUST use tabs
 [Makefile]
 indent_style = tab
+
+# PHP projects conventions
+
+[composer.json]
+indent_size = 4

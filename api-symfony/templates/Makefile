@@ -21,9 +21,10 @@ log_c = printf "$(_D)  $$ %s$(_R) $(_C)%s$(_R)\n" "$(1)" "$(2)"
 
 .PHONY: clean
 clean: ## Remove all generated files
+	@for dir in var vendor; do if [ -d "$${dir}" ]; then printf 'Removing %s/ … ' "$${dir}"; rm -rf "$${dir}"; printf 'done\n'; fi; done
 	@for file in ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
 
-##@ ── Tools container lifecycle ───────────────────────────────────────────────
+##@ ── Dev toolbox ─────────────────────────────────────────────────────────────
 
 .PHONY: tools-build
 tools-build: ## Build the dev toolbox image from ops/docker/dev-tools/Dockerfile
