@@ -114,6 +114,126 @@ Describe 'lib/40-reconcile.sh'
     End
 
     # ==========================================================================
+    # reconcile::gitignore_file
+    # ==========================================================================
+    Describe 'reconcile::gitignore_file'
+
+        prepare_install_dir() { :; }
+        post_reconcile() { :; }
+
+        wrapper::reconcile::gitignore_file() {
+            local -i exit_status
+            local dir
+
+            dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+            prepare_install_dir "${dir}"
+
+            reconcile::gitignore_file "${dir}"
+            exit_status=$?
+
+            post_reconcile "${dir}"
+
+            rm -r "${dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'fails when .gitignore is missing from templates'
+            When call wrapper::reconcile::gitignore_file
+            The status should equal "${E_RECONCILE_GITIGNORE}"
+            The stdout should include 'reconcile .gitignore file'
+            The stdout should include '.gitignore: file does not exist'
+            The stdout should not include 'scaffold/.gitignore: file does not exist'
+            The stderr should be blank
+        End
+
+        It 'fails when .gitignore is missing from generated scaffold'
+            prepare_install_dir() {
+                local install_dir
+
+                install_dir="$1"
+                touch "${install_dir}/.gitignore"
+            }
+
+            When call wrapper::reconcile::gitignore_file
+            The status should equal "${E_RECONCILE_GITIGNORE}"
+            The stdout should include 'reconcile .gitignore file'
+            The stdout should include 'scaffold/.gitignore: file does not exist'
+            The stderr should be blank
+        End
+
+        It 'adds .gitignore content into the scaffold one and removes it'
+            prepare_install_dir() {
+                local install_dir
+
+                install_dir="$1"
+                mkdir -p "${install_dir}/scaffold"
+                cat > "${install_dir}/.gitignore" <<- 'GITIGNORE_EOF'
+					###> app ###
+					/coverage/
+					###< app ###
+				GITIGNORE_EOF
+
+                cat > "${install_dir}/scaffold/.gitignore" <<- 'GITIGNORE_SCAFFOLD_EOF'
+					###> symfony/framework-bundle ###
+					/.env.local
+					/.env.local.php
+					/.env.*.local
+					/config/secrets/prod/prod.decrypt.private.php
+					/public/bundles/
+					/var/
+					/vendor/
+					###< symfony/framework-bundle ###
+				GITIGNORE_SCAFFOLD_EOF
+
+                cat > "${install_dir}/scaffold/.gitignore.expected" <<- 'GITIGNORE_EXPECTED_EOF'
+					###> app ###
+					/coverage/
+					###< app ###
+					###> symfony/framework-bundle ###
+					/.env.local
+					/.env.local.php
+					/.env.*.local
+					/config/secrets/prod/prod.decrypt.private.php
+					/public/bundles/
+					/var/
+					/vendor/
+					###< symfony/framework-bundle ###
+				GITIGNORE_EXPECTED_EOF
+            }
+
+            post_reconcile() {
+                local install_dir
+
+                install_dir="$1"
+
+                if [[ -f "${install_dir}/.gitignore" ]]
+                then
+                    printf 'root .gitignore file exist\n'
+                else
+                    printf 'root .gitignore file is removed\n'
+                fi
+
+                if diff -q "${install_dir}/scaffold/.gitignore.expected" "${install_dir}/scaffold/.gitignore"
+                then
+                    printf 'scaffold .gitignore matches expected\n'
+                else
+                    printf 'scaffold .gitignore does not match expected\n'
+                    diff "${install_dir}/scaffold/.gitignore.expected" "${install_dir}/scaffold/.gitignore"
+                fi
+            }
+
+            When call wrapper::reconcile::gitignore_file
+            The status should be success
+            The stdout should include 'applied .gitignore'
+            The stdout should include 'root .gitignore file is removed'
+            The stdout should include 'scaffold .gitignore matches expected'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # reconcile::main
     # ==========================================================================
     Describe 'reconcile::main'
@@ -122,6 +242,7 @@ Describe 'lib/40-reconcile.sh'
         output::print_stage() { :; }
         reconcile::cleanup_scaffold() { :; }
         reconcile::dotenv_file() { :; }
+        reconcile::gitignore_file() { :; }
 
         It 'succeeds when every call passes'
             When call reconcile::main /tmp/not-used
@@ -141,6 +262,15 @@ Describe 'lib/40-reconcile.sh'
 
         It 'returns reconcile::dotenv_file exit status when it fails'
             reconcile::dotenv_file() { return 99; }
+
+            When call reconcile::main /tmp/not-used
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'returns reconcile::gitignore_file exit status when it fails'
+            reconcile::gitignore_file() { return 99; }
 
             When call reconcile::main /tmp/not-used
             The status should equal 99

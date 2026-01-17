@@ -272,6 +272,7 @@ setup::main::interrupt() {
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #   E_RECONCILE_DOTENV when Reconciliation of .env file failed
+#   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
