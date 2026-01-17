@@ -34,6 +34,8 @@ readonly E_COMPOSER_SKELETON=10         # Symfony skeleton install failed
 readonly E_RECONCILE_CLEANUP=11        # Removing some useless scaffold files and directories fail
 readonly E_RECONCILE_DOTENV=12         # Reconciliation of .env file failed
 readonly E_RECONCILE_GITIGNORE=13      # Reconciliation of .gitignore file failed
+readonly E_RECONCILE_MISSING_FILE=14   # Missing an expected generated file
+readonly E_RECONCILE_FILE_DIFFER=15    # Wrong content for a generated file that we want to modify
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -47,6 +49,8 @@ export E_COMPOSER_SKELETON
 export E_RECONCILE_CLEANUP
 export E_RECONCILE_DOTENV
 export E_RECONCILE_GITIGNORE
+export E_RECONCILE_MISSING_FILE
+export E_RECONCILE_FILE_DIFFER
 
 ## docker-tag-find specific
 

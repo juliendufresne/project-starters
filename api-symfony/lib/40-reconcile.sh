@@ -216,13 +216,193 @@ reconcile::gitignore_file() {
 
 #--------------------------------------------------
 # Function:
+#   reconcile::expected_files::find <dir>
+#
+# Description:
+#   List all non-directory files under a given directory, one
+#   relative path per line, sorted alphabetically.
+#
+# Arguments:
+#   <dir>  Directory to search
+#
+# Returns:
+#   0 on success
+#
+# Outputs:
+#   Writes relative file paths to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   reconcile::expected_files::find "${PROJECT_ROOT}/expected/to-replace"
+#--------------------------------------------------
+reconcile::expected_files::find() {
+    find "${1}" -not -type d 2>/dev/null | sed "s|^${1}/||" | sort || true
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::expected_files::find
+
+#--------------------------------------------------
+# Function:
+#   reconcile::expected_files::replace_one <install-dir> <expected-dir> <file>
+#
+# Description:
+#   Reconcile a single file between the scaffold and the project
+#   template. If the scaffold matches our template, apply it. If
+#   Symfony output has changed from expectations, print a diff and
+#   return an error.
+#
+# Arguments:
+#   <install-dir>   The directory where the project is installed
+#   <expected-dir>  The directory containing expected file versions
+#   <file>          Relative path of the file to reconcile
+#
+# Returns:
+#   0 when the file is replaced or already matches
+#   E_RECONCILE_FILE_DIFFER when generated file content has changed
+#   E_RECONCILE_MISSING_FILE when the file is no longer generated
+#
+# Outputs:
+#   Writes diffs and error messages to stdout
+#
+# Globals:
+#   E_RECONCILE_FILE_DIFFER (read)
+#   E_RECONCILE_MISSING_FILE (read)
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May overwrite a file in scaffold/ with the template version
+#   May remove a file from the installation directory
+#
+# Example:
+#   reconcile::expected_files::replace_one "~/my-new-project" "${PROJECT_ROOT}/expected/to-replace" ".editorconfig"
+#--------------------------------------------------
+reconcile::expected_files::replace_one() {
+    local expected_dir
+    local file
+    local install_dir
+
+    install_dir="$1"
+    expected_dir="$2"
+    file="$3"
+
+    if [[ ! -f "${install_dir}/scaffold/${file}" ]]
+    then
+        output::print_error 'customizing generated files' \
+            "The package responsible of generating file '${file}' no longer generates it and we planned to customize it."
+        printf '\n    Following is the known version of the previously generated file:\n\n'
+
+        sed 's/^/      /' "${expected_dir}/${file}"
+
+        printf '\n\n    And the changes we wanted to apply:\n\n'
+
+        # if it's a space problem, temporarily add | cat -t and remove the --color=always
+        diff -u --color=always --label expected-generated-version "${expected_dir}/${file}" --label our-version "${install_dir}/${file}" | sed 's/^/      /' || true
+
+        printf '\n\n'
+        printf '    You need to find the new way to achieve what we normally do and:\n'
+        printf '      1. remove the expected generated file: %s\n' "${expected_dir}/${file}"
+        printf '      2. remove the our own version of the file: %s\n' "${PROJECT_ROOT}/templates/${file}"
+
+        return "${E_RECONCILE_MISSING_FILE}"
+    fi
+
+    # Generated matches ours: weird but nothing to do
+    if diff -q "${install_dir}/${file}" "${install_dir}/scaffold/${file}" &>/dev/null
+    then
+        return 0
+    fi
+
+    # Symfony file does not match what we expect
+    if ! diff -q "${expected_dir}/${file}" "${install_dir}/scaffold/${file}" &>/dev/null
+    then
+        output::print_error 'customizing generated files' \
+            "The package responsible of generating file '${file}' has changed its content."
+
+        printf '\n    Following is the difference between the known version and the newly generated file:\n\n'
+
+        # if it's a space problem, temporarily add | cat -t and remove the --color=always
+        diff -u --color=always --label expected-generated-version "${expected_dir}/${file}" --label generated-version-found "${install_dir}/scaffold/${file}" | sed 's/^/      /' || true
+
+        printf '\n\n    And the changes we wanted to apply:\n\n'
+
+        diff -u --color=always --label expected-generated-version "${expected_dir}/${file}" --label our-version "${install_dir}/${file}" | sed 's/^/      /' || true
+
+        printf '\n\n'
+        printf '    You need to find the new way to achieve what we normally do and:\n'
+        printf '      1. update the expected generated file to the new version: %s\n' "${expected_dir}/${file}"
+        printf '      2. edit our own version of the file: %s\n' "${PROJECT_ROOT}/templates/${file}"
+
+        return "${E_RECONCILE_FILE_DIFFER}"
+    fi
+
+    mv "${install_dir}/${file}" "${install_dir}/scaffold/${file}"
+
+    return 0
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::expected_files::replace_one
+
+#--------------------------------------------------
+# Function:
+#   reconcile::expected_files <install-dir>
+#
+# Description:
+#   Process all expected file operations: replace generated files
+#   with our custom versions.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 on success
+#   E_RECONCILE_FILE_DIFFER when a generated file has unexpected content
+#   E_RECONCILE_MISSING_FILE when a generated file is no longer generated
+#
+# Outputs:
+#   Writes progress and success messages to stdout
+#
+# Globals:
+#   E_RECONCILE_FILE_DIFFER (read)
+#   E_RECONCILE_MISSING_FILE (read)
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Replaces files in scaffold/ with project template versions
+#
+# Example:
+#   reconcile::expected_files "~/my-new-project"
+#--------------------------------------------------
+reconcile::expected_files() {
+    local expected_dir
+    local install_dir
+
+    install_dir="$1"
+    expected_dir="${PROJECT_ROOT}/expected"
+    output::print_pending 'customizing generated files'
+
+    while IFS= read -r relpath
+    do
+        reconcile::expected_files::replace_one "${install_dir}" "${expected_dir}/to-replace" "${relpath}" || return $?
+    done < <(reconcile::expected_files::find "${expected_dir}/to-replace" || true)
+
+    output::print_success 'generated files customized'
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::expected_files
+
+#--------------------------------------------------
+# Function:
 #   reconcile::main <install-dir>
 #
 # Description:
 #   Orchestrate the reconciliation phase by removing unused
 #   directories generated under the Symfony scaffold folder,
-#   merging the .env file with the template version, and
-#   merging the .gitignore file with the template version.
+#   merging the .env file with the template version, merging
+#   the .gitignore file with the template version, and
+#   reconciling expected generated files with the template
+#   versions.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -231,7 +411,9 @@ reconcile::gitignore_file() {
 #   0 when reconciliation completes successfully
 #   E_RECONCILE_CLEANUP from reconcile::cleanup_scaffold
 #   E_RECONCILE_DOTENV from reconcile::dotenv_file
+#   E_RECONCILE_FILE_DIFFER from reconcile::expected_files
 #   E_RECONCILE_GITIGNORE from reconcile::gitignore_file
+#   E_RECONCILE_MISSING_FILE from reconcile::expected_files
 #
 # Outputs:
 #   Writes progress and success messages to stdout
@@ -239,7 +421,9 @@ reconcile::gitignore_file() {
 # Globals:
 #   E_RECONCILE_CLEANUP (read)
 #   E_RECONCILE_DOTENV (read)
+#   E_RECONCILE_FILE_DIFFER (read)
 #   E_RECONCILE_GITIGNORE (read)
+#   E_RECONCILE_MISSING_FILE (read)
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
@@ -249,6 +433,8 @@ reconcile::gitignore_file() {
 #   the installation directory
 #   Modifies scaffold/.gitignore and removes the root .gitignore
 #   file in the installation directory
+#   Replaces generated files in scaffold/ with the template
+#   versions
 #
 # Example:
 #   reconcile::main "~/my-new-project"
@@ -271,6 +457,10 @@ reconcile::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     reconcile::gitignore_file "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    reconcile::expected_files "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }

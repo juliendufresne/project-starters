@@ -234,6 +234,180 @@ Describe 'lib/40-reconcile.sh'
     End
 
     # ==========================================================================
+    # reconcile::expected_files::find
+    # ==========================================================================
+    Describe 'reconcile::expected_files::find'
+
+        It 'shows all the files in the directory'
+            wrapper::reconcile::expected_files::find() {
+                local dir
+                local -i exit_status
+
+                dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+
+                mkdir -p "${dir}/dir-one" \
+                         "${dir}/dir-two/dir-three" \
+                         "${dir}/dir-two/dir-four"
+                touch "${dir}/file.one" \
+                      "${dir}/dir-two/file.two" \
+                      "${dir}/dir-two/dir-four/file.three"
+
+                reconcile::expected_files::find "${dir}"
+                exit_status=$?
+
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::reconcile::expected_files::find
+            The status should be success
+            The line 1 of stdout should equal 'dir-two/dir-four/file.three'
+            The line 2 of stdout should equal 'dir-two/file.two'
+            The line 3 of stdout should equal 'file.one'
+            The stdout should not include 'dir-two/dir-three'
+            The stdout should not include 'dir-one'
+            The stderr should be blank
+        End
+
+        It 'does not fail if the directory is not accessible'
+            When call reconcile::expected_files::find /root/not-accessible
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # reconcile::expected_files::replace_one
+    # ==========================================================================
+    Describe 'reconcile::expected_files::replace_one'
+
+        wrapper::reconcile::expected_files::replace_one() {
+            local -i exit_status
+            local scenario_filename
+            local expected_dir
+            local install_dir
+            local tested_file
+
+            tested_file="$1"
+            expected_dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+            install_dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+            mkdir -p "${install_dir}/scaffold"
+
+            scenario_filename='match-version'
+            printf 'scaffold match our version\n' > "${install_dir}/${scenario_filename}"
+            printf 'scaffold match our version\n' > "${install_dir}/scaffold/${scenario_filename}"
+
+            scenario_filename='match-expected-version'
+            printf 'this is the new version\n'         > "${install_dir}/${scenario_filename}"
+            printf 'scaffold match expected version\n' > "${install_dir}/scaffold/${scenario_filename}"
+            printf 'scaffold match expected version\n' > "${expected_dir}/${scenario_filename}"
+
+            scenario_filename='missing-in-scaffold'
+            printf 'file that would have replaced it\n' > "${install_dir}/${scenario_filename}"
+            printf 'file that should have matched\n'    > "${expected_dir}/${scenario_filename}"
+
+            scenario_filename='differs-from-expected'
+            printf 'file that would have replaced it\n' > "${install_dir}/${scenario_filename}"
+            printf 'file that should have matched\n'    > "${expected_dir}/${scenario_filename}"
+            printf 'file that is generated\n'           > "${install_dir}/scaffold/${scenario_filename}"
+
+            reconcile::expected_files::replace_one "${install_dir}" "${expected_dir}" "${tested_file}"
+            exit_status=$?
+
+            if [[ "${exit_status}" -eq 0 && -f "${install_dir}/scaffold/${tested_file}" ]]
+            then
+                printf 'content of scaffold file\n'
+                cat "${install_dir}/scaffold/${tested_file}"
+            fi
+
+            rm -rf "${expected_dir}" "${install_dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'does nothing when file match our version'
+            When call wrapper::reconcile::expected_files::replace_one 'match-version'
+            The status should be success
+            The stdout should include 'content of scaffold file'
+            The stdout should include 'scaffold match our version'
+            The stderr should be blank
+        End
+
+        It 'overrides scaffold file with ours when file match expected'
+            When call wrapper::reconcile::expected_files::replace_one 'match-expected-version'
+            The status should be success
+            The stdout should include 'content of scaffold file'
+            The stdout should include 'this is the new version'
+            The stderr should be blank
+        End
+
+        It 'shows an helpful error message when the generated file is missing'
+            When call wrapper::reconcile::expected_files::replace_one 'missing-in-scaffold'
+            The status should equal "${E_RECONCILE_MISSING_FILE}"
+            The stdout should include "The package responsible of generating file 'missing-in-scaffold' no longer generates it and we planned to customize it."
+            The stdout should include 'Following is the known version of the previously generated file:'
+            The stdout should include 'file that should have matched'
+            The stdout should include 'And the changes we wanted to apply'
+            The stdout should include '--- expected-generated-version'
+            The stdout should include '+++ our-version'
+            The stdout should include '-file that should have matched'
+            The stdout should include '+file that would have replaced it'
+            The stdout should include 'You need to find the new way to achieve what we normally do and:'
+            The stdout should include '1. remove the expected generated file: '
+            The stdout should include '2. remove the our own version of the file:'
+            The stderr should be blank
+        End
+
+        It 'shows an helpful error message when the generated file does not match the version we know'
+            When call wrapper::reconcile::expected_files::replace_one 'differs-from-expected'
+            The status should equal "${E_RECONCILE_FILE_DIFFER}"
+            The stdout should include "The package responsible of generating file 'differs-from-expected' has changed its content."
+            The stdout should include "Following is the difference between the known version and the newly generated file:"
+            The stdout should include '--- expected-generated-version'
+            The stdout should include '+++ generated-version-found'
+            The stdout should include 'file that should have matched'
+            The stdout should include 'file that is generated'
+            The stdout should include 'And the changes we wanted to apply:'
+            The stdout should include '+++ our-version'
+            The stdout should include '+file that would have replaced it'
+            The stdout should include 'You need to find the new way to achieve what we normally do and:'
+            The stdout should include '1. update the expected generated file to the new version: '
+            The stdout should include '2. edit our own version of the file: '
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # reconcile::expected_files
+    # ==========================================================================
+    Describe 'reconcile::expected_files'
+
+        reconcile::expected_files::find() { printf 'random file\n'; }
+        reconcile::expected_files::replace_one() { :; }
+
+        It 'shows a success message'
+            When call reconcile::expected_files /not-used
+            The status should be success
+            The stdout should include 'generated files customized'
+            The stderr should be blank
+        End
+
+        It 'returns exit status from reconcile::expected_files::replace_one when it fails'
+            reconcile::expected_files::replace_one() { return 99; }
+
+            When call reconcile::expected_files /not-used
+            The status should equal 99
+            The stdout should include 'customizing generated files'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # reconcile::main
     # ==========================================================================
     Describe 'reconcile::main'
@@ -243,6 +417,7 @@ Describe 'lib/40-reconcile.sh'
         reconcile::cleanup_scaffold() { :; }
         reconcile::dotenv_file() { :; }
         reconcile::gitignore_file() { :; }
+        reconcile::expected_files() { :; }
 
         It 'succeeds when every call passes'
             When call reconcile::main /tmp/not-used
@@ -271,6 +446,15 @@ Describe 'lib/40-reconcile.sh'
 
         It 'returns reconcile::gitignore_file exit status when it fails'
             reconcile::gitignore_file() { return 99; }
+
+            When call reconcile::main /tmp/not-used
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'returns reconcile::expected_files exit status when it fails'
+            reconcile::expected_files() { return 99; }
 
             When call reconcile::main /tmp/not-used
             The status should equal 99

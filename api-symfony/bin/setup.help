@@ -27,6 +27,8 @@ Bootstrap a new Symfony project from the starter template.
   {RED}11{RESET}  Removing some useless scaffold files and directories fail
   {RED}12{RESET}  Reconciliation of .env file failed
   {RED}13{RESET}  Reconciliation of .gitignore file failed
+  {RED}14{RESET}  Missing an expected generated file
+  {RED}15{RESET}  Wrong content for a generated file that we want to modify
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

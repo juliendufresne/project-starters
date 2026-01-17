@@ -273,6 +273,8 @@ setup::main::interrupt() {
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #   E_RECONCILE_DOTENV when Reconciliation of .env file failed
 #   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed
+#   E_RECONCILE_MISSING_FILE when Missing an expected generated file
+#   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main

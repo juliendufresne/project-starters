@@ -1,4 +1,6 @@
 # not version controlled
 ../var/
+# should not be formatted. Corresponds to generated files in the project.
+../expected/
 # handled by templates' own prettier config
 ../templates/
