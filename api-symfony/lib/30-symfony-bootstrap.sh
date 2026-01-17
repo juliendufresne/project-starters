@@ -137,11 +137,88 @@ symfony::bootstrap::create_project() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::set_php_constraint <install-dir>
+#
+# Description:
+#   Detect the major.minor PHP version running inside the Docker
+#   container and add a php:>=X.Y constraint via composer require
+#   so the scaffold project documents its minimum PHP requirement.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the constraint is added successfully
+#   E_PHP_VERSION when php -v fails, the version cannot be parsed,
+#                 or the composer require command fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_PHP_VERSION (read)
+#
+# Side Effects:
+#   Adds php:>=X.Y to the require section of scaffold/composer.json
+#
+# Example:
+#   symfony::bootstrap::set_php_constraint ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::set_php_constraint() {
+    local -a command_args
+    local install_dir
+    local output
+    local php_version_constraint
+
+    output::print_pending 'detecting PHP version'
+
+    install_dir="$1"
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" php -v 2>&1)"
+    then
+        output::print_error 'detecting PHP version' \
+            'failed to run php -v inside the container' \
+            "${output}"
+
+        return "${E_PHP_VERSION}"
+    fi
+
+    if [[ "${output}" =~ PHP[[:space:]]([0-9]+)\.([0-9]+) ]]
+    then
+        php_version_constraint="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+    else
+        output::print_error 'detecting PHP version' \
+            'unable to parse PHP version from php -v output' \
+            "${output}"
+
+        return "${E_PHP_VERSION}"
+    fi
+
+    command_args=()
+    command_args+=('composer' '--working-dir=/app/scaffold')
+    command_args+=('require' '--no-update' '--no-interaction' "php:>=${php_version_constraint}")
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
+    then
+        output::print_error 'adding PHP version constraint' \
+            "$ composer require php:>=${php_version_constraint}" \
+            "${output}"
+
+        return "${E_PHP_VERSION}"
+    fi
+
+    output::print_success "PHP constraint set to >=${php_version_constraint}"
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::set_php_constraint
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::main <install-dir>
 #
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
-#   Symfony skeleton inside the installation directory.
+#   Symfony skeleton and setting its PHP version constraint
+#   inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -149,16 +226,19 @@ symfony::bootstrap::create_project() {
 # Returns:
 #   0 when the bootstrap completes successfully
 #   E_COMPOSER_SKELETON when the Symfony skeleton install fails
+#   E_PHP_VERSION when PHP version detection or constraint config fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
 #
 # Globals:
 #   E_COMPOSER_SKELETON (read)
+#   E_PHP_VERSION (read)
 #
 # Side Effects:
 #   Creates scaffold/ with a Symfony skeleton inside the
 #   installation directory
+#   Adds php:>=X.Y to the require section of scaffold/composer.json
 #
 # Example:
 #   symfony::bootstrap::main ~/my-new-project
@@ -172,6 +252,10 @@ symfony::bootstrap::main() {
     install_dir="$1"
 
     symfony::bootstrap::create_project "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::set_php_constraint "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }

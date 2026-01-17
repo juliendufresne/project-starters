@@ -113,6 +113,81 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::set_php_constraint
+    # ==========================================================================
+    Describe 'symfony::bootstrap::set_php_constraint'
+
+        It 'shows a successful message when PHP constraint is detected and added'
+            symfony::bootstrap::docker_compose_run() {
+                if [[ "$2" == 'php' ]]
+                then
+                    printf 'PHP 8.2.5 (cli) (built: Jan  1 2024)\n'
+                fi
+                return 0
+            }
+
+            When call symfony::bootstrap::set_php_constraint /tmp
+            The status should be success
+            The stdout should include 'PHP constraint set to >=8.2'
+            The stderr should be blank
+        End
+
+        It 'fails when docker_compose_run fails running php -v'
+            symfony::bootstrap::docker_compose_run() {
+                printf 'container error\n'
+                return 1
+            }
+
+            When call symfony::bootstrap::set_php_constraint /tmp
+            The status should equal "${E_PHP_VERSION}"
+            The stdout should include 'detecting PHP version'
+            The stdout should include 'failed to run php -v inside the container'
+            The stdout should include 'container error'
+            The stderr should be blank
+        End
+
+        It 'fails when PHP version cannot be parsed from php -v output'
+            symfony::bootstrap::docker_compose_run() {
+                if [[ "$1" == 'php' ]]
+                then
+                    printf 'unexpected output without a version\n'
+                fi
+
+                return 0
+            }
+
+            When call symfony::bootstrap::set_php_constraint /tmp
+            The status should equal "${E_PHP_VERSION}"
+            The stdout should include 'detecting PHP version'
+            The stdout should include 'unable to parse PHP version from php -v output'
+            The stderr should be blank
+        End
+
+        It 'fails when composer require php constraint fails'
+            symfony::bootstrap::docker_compose_run() {
+                if [[ "${2}" == 'php' ]]
+                then
+                    printf 'PHP 8.2.5 (cli)\n'
+
+                    return 0
+                fi
+
+                printf 'composer require error\n'
+
+                return 1
+            }
+
+            When call symfony::bootstrap::set_php_constraint /tmp
+            The status should equal "${E_PHP_VERSION}"
+            The stdout should include 'adding PHP version constraint'
+            The stdout should include 'composer require php:>=8.2'
+            The stdout should include 'composer require error'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::main
     # ==========================================================================
     Describe 'symfony::bootstrap::main'
@@ -120,6 +195,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         # stub this function so output can be blank and fail if something is output
         output::print_stage() { :; }
         symfony::bootstrap::create_project() { :; }
+        symfony::bootstrap::set_php_constraint() { :; }
 
         It 'succeeds when every underlying functions succeed'
             When call symfony::bootstrap::main /tmp
@@ -133,6 +209,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_COMPOSER_SKELETON}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::set_php_constraint error code when it fails'
+            symfony::bootstrap::set_php_constraint() { return "${E_PHP_VERSION}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_PHP_VERSION}"
             The stdout should be blank
             The stderr should be blank
         End
