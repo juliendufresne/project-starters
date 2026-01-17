@@ -1,6 +1,6 @@
 # ==============================================================================
-# Dev toolbox — shellcheck, shellspec+kcov, Node (prettier), and a read-only
-#               git facade.
+# Dev toolbox — shellcheck, shellspec+kcov, Python (pyyaml + pytest), Node
+#               (prettier), and a read-only git facade.
 #
 # Build from project root (context doesn't matter):
 #   docker build -t dev-tools -f ops/docker/dev-tools/Dockerfile .
@@ -18,7 +18,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # ─── System packages ──────────────────────────────────────────────────────────
 # binutils-dev / elfutils / libdw-dev / libcurl4-openssl-dev / libssl-dev: kcov compile-time deps
-# python3: required by kcov build (cmake script)
+# python3 / python3-pip / python3-venv: Python toolchain
 # curl / git / bash / jq: general utilities
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bash \
@@ -37,6 +37,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libelf-dev \
         make \
         python3 \
+        python3-pip \
+        python3-venv \
         xz-utils \
     && rm -rf /var/lib/apt/lists/*
 
@@ -67,6 +69,15 @@ RUN curl -fsSL "https://github.com/shellspec/shellspec/archive/refs/tags/${SHELL
         | tar -xz -C /opt \
     && mv "/opt/shellspec-${SHELLSPEC_VERSION}" /opt/shellspec \
     && ln -s /opt/shellspec/shellspec /usr/local/bin/shellspec
+
+# ─── Python packages ──────────────────────────────────────────────────────────
+# pytest: test runner
+# pytest-cov: coverage reporting (wraps coverage.py)
+RUN pip3 install --no-cache-dir --break-system-packages \
+        diff-cover \
+        pyyaml \
+        pytest \
+        pytest-cov
 
 # ─── Node.js ──────────────────────────────────────────────────────────────────
 ARG NODE_MAJOR=22

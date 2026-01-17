@@ -181,6 +181,55 @@ requirements::domain_is_available() {
 
 #--------------------------------------------------
 # Function:
+#   requirements::dev_tools
+#
+# Description:
+#   Ensure the dev-tools Docker image exists, building it from
+#   ops/docker/dev-tools/Dockerfile if it is not already present.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when the image is ready
+#   E_DEV_TOOLS when the image could not be built
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_DEV_TOOLS (read)
+#
+# Side Effects:
+#   May build the dev-tools Docker image
+#
+# Example:
+#   requirements::dev_tools
+#--------------------------------------------------
+requirements::dev_tools() {
+    local image
+    local output
+    local starter_dir
+
+    image="$(docker::dev_tools::image_name)"
+    starter_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+    output::print_pending 'building dev-tools docker image'
+
+    if ! docker image inspect "${image}" &>/dev/null && ! output=$(DOCKER_BUILDKIT=1 docker build -t "${image}" -f "${starter_dir}/templates/ops/docker/dev-tools/Dockerfile" "${starter_dir}" 2>&1)
+    then
+        output::print_error 'failed to build dev-tools image' \
+            'check docker is running and see output below' "${output}"
+
+        return "${E_DEV_TOOLS}"
+    fi
+
+    output::print_success 'dev-tools image is ready'
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::dev_tools
+
+#--------------------------------------------------
+# Function:
 #   requirements::main <domain>
 #
 # Description:
@@ -195,11 +244,13 @@ requirements::domain_is_available() {
 #   E_SOFTWARE_REQUIREMENTS when one software is not installed
 #   E_DOCKER_DOWN when docker is not available (not up)
 #   E_DOMAIN_IN_USE when the specified domain is already in use
+#   E_DEV_TOOLS when the dev-tools image could not be built
 #
 # Outputs:
 #   Writes everything to stdout
 #
 # Globals:
+#   E_DEV_TOOLS             (read)
 #   E_DOCKER_DOWN           (read)
 #   E_DOMAIN_IN_USE         (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
@@ -229,6 +280,7 @@ requirements::main() {
 
     requirements::docker_is_running || return $?
     requirements::domain_is_available "${domain}" || return $?
+    requirements::dev_tools || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f requirements::main
 
@@ -244,6 +296,8 @@ fi
 
 # ─── Imports ──────────────────────────────────────────────────────────────────
 
+# shellcheck source=docker.sh
+source "${PROJECT_ROOT}/lib/docker.sh"
 # shellcheck source=exit-codes.sh
 source "${PROJECT_ROOT}/lib/exit-codes.sh"
 # shellcheck source=output.sh

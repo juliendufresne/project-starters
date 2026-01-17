@@ -120,6 +120,51 @@ Describe 'lib/10-requirements.sh'
     End
 
     # ==========================================================================
+    # requirements::dev_tools
+    # ==========================================================================
+    Describe 'requirements::dev_tools'
+
+        It 'succeeds when the dev-tools image already exists'
+            docker() { :; }
+
+            When call requirements::dev_tools
+            The status should be success
+            The stdout should include 'dev-tools image is ready'
+            The stderr should be blank
+        End
+
+        It 'succeeds and builds the image when it does not exist'
+            docker() {
+                case "$*" in
+                    'image inspect'*) return 1 ;;
+                    *) : ;;
+                esac
+            }
+
+            When call requirements::dev_tools
+            The status should be success
+            The stdout should include 'dev-tools image is ready'
+            The stderr should be blank
+        End
+
+        It 'fails when the image does not exist and the build fails'
+            docker() {
+                case "$*" in
+                    'image inspect'*) return 1 ;;
+                    *) return 1 ;;
+                esac
+            }
+
+            When call requirements::dev_tools
+            The status should equal "${E_DEV_TOOLS}"
+            The stdout should include 'failed to build dev-tools image'
+            The stdout should include 'check docker is running and see output below'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::main
     # ==========================================================================
     Describe 'requirements::main'
@@ -130,6 +175,7 @@ Describe 'lib/10-requirements.sh'
         requirements::docker_is_installed() { :; }
         requirements::docker_is_running() { :; }
         requirements::domain_is_available() { :; }
+        requirements::dev_tools() { :; }
 
         It 'succeeds when all requirements are met'
             When call requirements::main 'app.localhost'
@@ -179,6 +225,15 @@ Describe 'lib/10-requirements.sh'
 
         It 'fails when project is already running in docker'
             requirements::domain_is_available() { return 2; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal 2
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when the dev-tools image cannot be built'
+            requirements::dev_tools() { return 2; }
 
             When call requirements::main 'app.localhost'
             The status should equal 2

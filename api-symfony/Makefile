@@ -4,7 +4,7 @@ export DEV_IMAGE
 
 DEV_IMAGE ?= dev-tools
 _TTY := $(shell [ -t 0 ] && printf -- '-t')
-_DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
+_DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work -e PYTHONPYCACHEPREFIX=/work/var/cache/pycache --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
 
 comma := ,
 
@@ -28,12 +28,21 @@ tools-ensure: ## Build the dev toolbox image when it is missing or its inputs ch
 .PHONY: clean
 clean: ## clean every generated files
 	@! [ -d var ] || { printf 'Removing directory var/ … '; rm -r var; printf 'done\n'; }
+	@printf 'Removing directories __pycache__ … '
+	@find . -type d \( -path ./templates -o -path ./.git \) -prune -o -type d -name __pycache__ -exec rm -r {} +
+	@printf 'done\n'
 	@printf 'Cleaning templates/\n'
 	@$(MAKE) --no-print-directory -C templates $@
 	@printf 'Cleaning templates/ done\n'
 
 .PHONY: lint
 lint: lint-shell lint-prettier ## Run all linters
+
+.PHONY: test
+test: test-python test-shell ## Run the full test suite
+
+.PHONY: coverage
+coverage: coverage-python coverage-shell ## Run the full coverage suite
 
 .PHONY: lint-shell
 lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
@@ -74,6 +83,11 @@ fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, M
 		--write "**/*.{json,yaml,yml,md,js,cjs}" | grep -v '(unchanged)' || true
 	@$(MAKE) --no-print-directory -C templates $@
 
+.PHONY: test-python
+test-python: tools-ensure ## Run the Python test suite
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml ../tests/python)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml ../tests/python'
+
 .PHONY: test-shell
 test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),shellspec /tests/shell)
@@ -83,6 +97,12 @@ test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/
 test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe/Examples preceding with an f
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),bash shellspec --focus tests/shell)
 	@$(_DOCKER_DEV_TOOLS_RUN) shellspec --focus tests/shell
+
+.PHONY: coverage-python
+coverage-python: tools-ensure ## Run Python tests with HTML coverage
+	@rm -rf var/coverage/python
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html ../tests/python)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html ../tests/python'
 
 .PHONY: coverage-shell
 coverage-shell: tools-ensure ## Run shellspec with kcov coverage for bin/ and lib/

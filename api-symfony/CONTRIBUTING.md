@@ -23,6 +23,7 @@ All linting, testing, and formatting runs inside the **dev-tools Docker image**
 - **shellspec 0.28.1** — BDD shell testing framework
 - **kcov 43** — shell code coverage (Ubuntu 24.04 / glibc)
 - **Prettier** — formatter for JSON, YAML, Markdown, JS
+- **Python 3 + pytest + pytest-cov** — Python test runner with coverage
 
 Build the image once (or after `templates/ops/docker/dev-tools/Dockerfile`
 changes):
@@ -31,7 +32,7 @@ changes):
 make tools-build
 ```
 
-All `make lint-*`, `make test-shell`, and `make coverage-shell` targets call
+All `make lint-*`, `make test-*`, and `make coverage-*` targets call
 `tools-ensure` automatically, so you only need to rebuild manually when the
 `Dockerfile` itself changes.
 
@@ -45,6 +46,7 @@ php-api-starter/
 ├── lib/                     # Reusable bash functions/modules
 ├── templates/               # Files copied verbatim into generated projects
 ├── tests/
+│   ├── python/              # Pytest suites for lib/ Python helpers
 │   └── shell/               # Shellspec test specifications for bin/ and lib/
 ├── Makefile                 # Task runner (all contributor commands)
 ├── .shellspec               # Shellspec runner configuration
@@ -89,8 +91,8 @@ types and formatting rules are listed above.
 
 ## PR process
 
-1. Run `make lint && make test-shell` locally — all checks must pass before
-   opening the PR.
+1. Run `make lint && make test` locally — all checks must pass before opening
+   the PR.
 2. Push your branch and open a PR against `main`.
 3. Request review from a maintainer.
 4. Address any reviewer comments before merge.
@@ -125,3 +127,22 @@ make test-shell
 # Run shellspec with kcov — generates an HTML report in var/coverage/shell/
 make coverage-shell
 ```
+
+### Python tests
+
+```bash
+# Run the pytest suite for lib/ Python helpers (tests/python/)
+make test-python
+
+# Run pytest with HTML coverage — report in var/coverage/python/
+make coverage-python
+```
+
+## Running all checks at once
+
+```bash
+make lint test
+```
+
+This runs shellcheck and Prettier (lint), followed by the shellspec test suite
+and Python tests (test). All targets must pass before opening a PR.

@@ -265,11 +265,13 @@ setup::main::interrupt() {
 #   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
 #   E_DOCKER_DOWN when Docker daemon not running
 #   E_DOMAIN_IN_USE when Domain already in use
+#   E_DEV_TOOLS when Dev-tools image failed to build
 #   E_DIR_NOT_CREATED when Install directory could not be created
 #   E_TEMPLATES_NOT_IMPORTED when Template copy failed
 #   E_DOCKERFILE when Dockerfile customization failed
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
+#   E_RECONCILE_DOTENV when Reconciliation of .env file failed
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main

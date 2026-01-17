@@ -19,11 +19,13 @@ Bootstrap a new Symfony project from the starter template.
   {RED} 3{RESET}  One (or more) software used by this script is not installed
   {RED} 4{RESET}  Docker daemon not running
   {RED} 5{RESET}  Domain already in use
-  {RED} 6{RESET}  Install directory could not be created
-  {RED} 7{RESET}  Template copy failed
-  {RED} 8{RESET}  Dockerfile customization failed
-  {RED} 9{RESET}  Symfony skeleton install failed
-  {RED}10{RESET}  Removing some useless scaffold files and directories fail
+  {RED} 6{RESET}  Dev-tools image failed to build
+  {RED} 7{RESET}  Install directory could not be created
+  {RED} 8{RESET}  Template copy failed
+  {RED} 9{RESET}  Dockerfile customization failed
+  {RED}10{RESET}  Symfony skeleton install failed
+  {RED}11{RESET}  Removing some useless scaffold files and directories fail
+  {RED}12{RESET}  Reconciliation of .env file failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

@@ -23,24 +23,28 @@ readonly E_HELP=100                    # [internal] only used internally because
 readonly E_SOFTWARE_REQUIREMENTS=3     # One (or more) software used by this script is not installed
 readonly E_DOCKER_DOWN=4               # Docker daemon not running
 readonly E_DOMAIN_IN_USE=5             # Domain already in use
+readonly E_DEV_TOOLS=6                 # Dev-tools image failed to build
 # 20-project-init.sh
-readonly E_DIR_NOT_CREATED=6           # Install directory could not be created
-readonly E_TEMPLATES_NOT_IMPORTED=7    # Template copy failed
-readonly E_DOCKERFILE=8                # Dockerfile customization failed
+readonly E_DIR_NOT_CREATED=7           # Install directory could not be created
+readonly E_TEMPLATES_NOT_IMPORTED=8    # Template copy failed
+readonly E_DOCKERFILE=9                # Dockerfile customization failed
 # 30-symfony-bootstrap.sh
-readonly E_COMPOSER_SKELETON=9         # Symfony skeleton install failed
+readonly E_COMPOSER_SKELETON=10         # Symfony skeleton install failed
 # 40-reconcile.sh
-readonly E_RECONCILE_CLEANUP=10        # Removing some useless scaffold files and directories fail
+readonly E_RECONCILE_CLEANUP=11        # Removing some useless scaffold files and directories fail
+readonly E_RECONCILE_DOTENV=12         # Reconciliation of .env file failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
 export E_DOCKER_DOWN
 export E_DOMAIN_IN_USE
+export E_DEV_TOOLS
 export E_DIR_NOT_CREATED
 export E_TEMPLATES_NOT_IMPORTED
 export E_DOCKERFILE
 export E_COMPOSER_SKELETON
 export E_RECONCILE_CLEANUP
+export E_RECONCILE_DOTENV
 
 ## docker-tag-find specific
 
