@@ -213,12 +213,80 @@ symfony::bootstrap::set_php_constraint() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::customize_composer <install-dir>
+#
+# Description:
+#   Updates scaffold/composer.json in one go to include all the the changes
+#   we want during install and after.
+#   Adds the following capabilities to scaffold/composer.json
+#     - sets config.sort-packages to true
+#     - sorts extra.symfony and extra entries
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the plugin is allowed successfully
+#   E_COMPOSER_CUSTOMIZATION when the jq command fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_COMPOSER_CUSTOMIZATION (read)
+#   PROJECT_ROOT             (read)
+#
+# Side Effects:
+#   Edits scaffold/composer.json
+#
+# Example:
+#   symfony::bootstrap::customize_composer ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::customize_composer() {
+    local composer_file
+    local filter_file
+    local install_dir
+    local output
+    local tmp_file
+
+    output::print_pending 'customizing composer.json'
+
+    composer_file="$1/scaffold/composer.json"
+
+    filter_file="${PROJECT_ROOT}/lib/update-composer-file.jq"
+
+    tmp_file="$(mktemp -t symfony-bootstrap.XXXXXXXXXX)"
+
+    if ! output="$(jq --indent 4 --from-file "${filter_file}" "${composer_file}" 2>&1 >"${tmp_file}")"
+    then
+        output::print_error 'customizing composer.json' \
+            'jq script failed. check bellow for output error' \
+            "${output}"
+
+        printf -- '\n\n\n'
+        printf -- 'jq filter used on composer.json:\n'
+        printf -- '--------------------------------\n'
+        cat "${filter_file}"
+
+        rm -f "${tmp_file}"
+
+        return "${E_COMPOSER_CUSTOMIZATION}"
+    fi
+
+    mv "${tmp_file}" "${composer_file}"
+
+    output::print_success 'composer.json customized'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::customize_composer
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::main <install-dir>
 #
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
-#   Symfony skeleton and setting its PHP version constraint
-#   inside the installation directory.
+#   Symfony skeleton, setting its PHP version constraint and
+#   customizing its composer.json inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -227,18 +295,21 @@ symfony::bootstrap::set_php_constraint() {
 #   0 when the bootstrap completes successfully
 #   E_COMPOSER_SKELETON when the Symfony skeleton install fails
 #   E_PHP_VERSION when PHP version detection or constraint config fails
+#   E_COMPOSER_CUSTOMIZATION when customization of composer.json fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
 #
 # Globals:
-#   E_COMPOSER_SKELETON (read)
-#   E_PHP_VERSION (read)
+#   E_COMPOSER_CUSTOMIZATION (read)
+#   E_COMPOSER_SKELETON      (read)
+#   E_PHP_VERSION            (read)
 #
 # Side Effects:
 #   Creates scaffold/ with a Symfony skeleton inside the
 #   installation directory
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
+#   Customizes scaffold/composer.json
 #
 # Example:
 #   symfony::bootstrap::main ~/my-new-project
@@ -256,6 +327,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::set_php_constraint "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::customize_composer "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }

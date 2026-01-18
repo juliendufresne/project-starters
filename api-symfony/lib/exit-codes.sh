@@ -31,12 +31,13 @@ readonly E_DOCKERFILE=9                # Dockerfile customization failed
 # 30-symfony-bootstrap.sh
 readonly E_COMPOSER_SKELETON=10        # Symfony skeleton install failed
 readonly E_PHP_VERSION=11              # PHP version detection or constraint config failed
+readonly E_COMPOSER_CUSTOMIZATION=12   # Customization of composer.json failed
 # 40-reconcile.sh
-readonly E_RECONCILE_CLEANUP=12        # Removing some useless scaffold files and directories fail
-readonly E_RECONCILE_DOTENV=13         # Reconciliation of .env file failed
-readonly E_RECONCILE_GITIGNORE=14      # Reconciliation of .gitignore file failed
-readonly E_RECONCILE_MISSING_FILE=15   # Missing an expected generated file
-readonly E_RECONCILE_FILE_DIFFER=16    # Wrong content for a generated file that we want to modify
+readonly E_RECONCILE_CLEANUP=13        # Removing some useless scaffold files and directories fail
+readonly E_RECONCILE_DOTENV=14         # Reconciliation of .env file failed
+readonly E_RECONCILE_GITIGNORE=15      # Reconciliation of .gitignore file failed
+readonly E_RECONCILE_MISSING_FILE=16   # Missing an expected generated file
+readonly E_RECONCILE_FILE_DIFFER=17    # Wrong content for a generated file that we want to modify
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -48,6 +49,7 @@ export E_TEMPLATES_NOT_IMPORTED
 export E_DOCKERFILE
 export E_COMPOSER_SKELETON
 export E_PHP_VERSION
+export E_COMPOSER_CUSTOMIZATION
 export E_RECONCILE_CLEANUP
 export E_RECONCILE_DOTENV
 export E_RECONCILE_GITIGNORE

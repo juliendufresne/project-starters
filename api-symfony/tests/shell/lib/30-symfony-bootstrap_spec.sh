@@ -188,6 +188,216 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::customize_composer
+    # ==========================================================================
+    Describe 'symfony::bootstrap::customize_composer'
+
+        It 'returns E_COMPOSER_CUSTOMIZATION when it fails'
+            jq() { return 1; }
+
+            When call symfony::bootstrap::customize_composer /tmp
+            The status should equal "${E_COMPOSER_CUSTOMIZATION}"
+            The stdout should include 'customizing composer.json'
+            The stdout should include 'jq script failed. check bellow for output error'
+            The stdout should include 'jq filter used on composer.json:'
+            The stdout should include '.config //= {}'
+            The stderr should be blank
+        End
+
+        It 'updates composer.json'
+            input_content() {
+                cat <<- 'EOF'
+					{
+					    "type": "project",
+					    "license": "proprietary",
+					    "minimum-stability": "stable",
+					    "prefer-stable": true,
+					    "require": {
+					        "php": ">=8.4",
+					        "ext-ctype": "*",
+					        "ext-iconv": "*",
+					        "symfony/console": "8.0.*",
+					        "symfony/dotenv": "8.0.*",
+					        "symfony/flex": "^2",
+					        "symfony/framework-bundle": "8.0.*",
+					        "symfony/runtime": "8.0.*",
+					        "symfony/yaml": "8.0.*"
+					    },
+					    "require-dev": {
+					    },
+					    "config": {
+					        "allow-plugins": {
+					            "php-http/discovery": true,
+					            "symfony/flex": true,
+					            "symfony/runtime": true
+					        },
+					        "bump-after-update": true,
+					        "sort-packages": true
+					    },
+					    "autoload": {
+					        "psr-4": {
+					            "App\\": "src/"
+					        }
+					    },
+					    "autoload-dev": {
+					        "psr-4": {
+					            "App\\Tests\\": "tests/"
+					        }
+					    },
+					    "replace": {
+					        "symfony/polyfill-ctype": "*",
+					        "symfony/polyfill-iconv": "*",
+					        "symfony/polyfill-php72": "*",
+					        "symfony/polyfill-php73": "*",
+					        "symfony/polyfill-php74": "*",
+					        "symfony/polyfill-php80": "*",
+					        "symfony/polyfill-php81": "*",
+					        "symfony/polyfill-php82": "*",
+					        "symfony/polyfill-php83": "*",
+					        "symfony/polyfill-php84": "*"
+					    },
+					    "scripts": {
+					        "auto-scripts": {
+					            "cache:clear": "symfony-cmd",
+					            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+					        },
+					        "post-install-cmd": [
+					            "@auto-scripts"
+					        ],
+					        "post-update-cmd": [
+					            "@auto-scripts"
+					        ]
+					    },
+					    "conflict": {
+					        "symfony/symfony": "*"
+					    },
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": false,
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            expected_output_content() {
+                cat <<- 'EOF'
+					{
+					    "type": "project",
+					    "license": "proprietary",
+					    "minimum-stability": "stable",
+					    "prefer-stable": true,
+					    "require": {
+					        "php": ">=8.4",
+					        "ext-ctype": "*",
+					        "ext-iconv": "*",
+					        "symfony/console": "8.0.*",
+					        "symfony/dotenv": "8.0.*",
+					        "symfony/flex": "^2",
+					        "symfony/framework-bundle": "8.0.*",
+					        "symfony/runtime": "8.0.*",
+					        "symfony/yaml": "8.0.*"
+					    },
+					    "require-dev": {},
+					    "config": {
+					        "allow-plugins": {
+					            "php-http/discovery": true,
+					            "symfony/flex": true,
+					            "symfony/runtime": true
+					        },
+					        "bump-after-update": true,
+					        "sort-packages": true
+					    },
+					    "autoload": {
+					        "psr-4": {
+					            "App\\": "src/"
+					        }
+					    },
+					    "autoload-dev": {
+					        "psr-4": {
+					            "App\\Tests\\": "tests/"
+					        }
+					    },
+					    "replace": {
+					        "symfony/polyfill-ctype": "*",
+					        "symfony/polyfill-iconv": "*",
+					        "symfony/polyfill-php72": "*",
+					        "symfony/polyfill-php73": "*",
+					        "symfony/polyfill-php74": "*",
+					        "symfony/polyfill-php80": "*",
+					        "symfony/polyfill-php81": "*",
+					        "symfony/polyfill-php82": "*",
+					        "symfony/polyfill-php83": "*",
+					        "symfony/polyfill-php84": "*"
+					    },
+					    "scripts": {
+					        "auto-scripts": {
+					            "cache:clear": "symfony-cmd",
+					            "assets:install %PUBLIC_DIR%": "symfony-cmd"
+					        },
+					        "post-install-cmd": [
+					            "@auto-scripts"
+					        ],
+					        "post-update-cmd": [
+					            "@auto-scripts"
+					        ]
+					    },
+					    "conflict": {
+					        "symfony/symfony": "*"
+					    },
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": true,
+					            "docker": false,
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            wrapper::symfony::bootstrap::customize_composer() {
+                local dir
+                local -i exit_status
+
+                if ! command -v jq &>/dev/null
+                then
+                    printf 'this test requires jq' >&2
+
+                    return 1
+                fi
+
+                dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+                mkdir -p "${dir}/scaffold"
+                input_content > "${dir}/scaffold/composer.json"
+                expected_output_content > "${dir}/scaffold/composer.expected.json"
+                symfony::bootstrap::customize_composer "${dir}"
+                exit_status=$?
+
+                if diff -q "${dir}/scaffold/composer.json" "${dir}/scaffold/composer.expected.json" &>/dev/null
+                then
+                    printf 'matches expected\n'
+                else
+                    printf 'composer.json does not match expected version\n'
+                    diff -u "${dir}/scaffold/composer.json" "${dir}/scaffold/composer.expected.json"
+                fi
+
+                rm -r "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::symfony::bootstrap::customize_composer
+            The status should be success
+            The stdout should include 'matches expected'
+            The stdout should include 'composer.json customized'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::main
     # ==========================================================================
     Describe 'symfony::bootstrap::main'
@@ -196,6 +406,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         output::print_stage() { :; }
         symfony::bootstrap::create_project() { :; }
         symfony::bootstrap::set_php_constraint() { :; }
+        symfony::bootstrap::customize_composer() { :; }
 
         It 'succeeds when every underlying functions succeed'
             When call symfony::bootstrap::main /tmp
@@ -218,6 +429,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_PHP_VERSION}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::customize_composer error code when it fails'
+            symfony::bootstrap::customize_composer() { return "${E_COMPOSER_CUSTOMIZATION}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_COMPOSER_CUSTOMIZATION}"
             The stdout should be blank
             The stderr should be blank
         End
