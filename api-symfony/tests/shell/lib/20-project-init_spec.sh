@@ -301,6 +301,33 @@ Describe 'lib/20-project-init.sh'
     End
 
     # ==========================================================================
+    # project::init::init_git
+    # ==========================================================================
+    Describe 'project::init::init_git'
+
+        It 'succeeds when git init succeeds'
+            git() { :; }
+
+            When call project::init::init_git /tmp/not-used
+            The status should be success
+            The stdout should include 'git repository initialized'
+            The stderr should be blank
+        End
+
+        It 'fails when git init fails'
+            git() { printf 'error'; return 2; }
+
+            When call project::init::init_git /tmp/not-used
+            The status should equal "${E_GIT_INIT}"
+            The stdout should include 'unable to initialize git repository'
+            The stdout should include 'git init failed'
+            The stdout should include 'error'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # project::init::main
     # ==========================================================================
     Describe 'project::init::main'
@@ -312,6 +339,7 @@ Describe 'lib/20-project-init.sh'
         project::init::update_dot_env() { :; }
         project::init::update_dockerfile() { :; }
         project::init::create_composer_files() { :; }
+        project::init::init_git() { :; }
 
         It 'succeeds when all subfunctions succeed'
             When call project::init::main /tmp-not-used 'app.localhost'
@@ -358,6 +386,15 @@ Describe 'lib/20-project-init.sh'
 
         It 'fails when it cannot create composer.json|.lock files'
             project::init::create_composer_files() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used 'app.localhost'
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when it cannot initialize git repository'
+            project::init::init_git() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
             When call project::init::main /tmp-not-used 'app.localhost'
             The status should equal 99

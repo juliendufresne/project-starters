@@ -299,15 +299,58 @@ project::init::create_composer_files() {
 
 #--------------------------------------------------
 # Function:
+#   project::init::init_git <install-dir>
+#
+# Description:
+#   Initialize a git repository in the installation directory.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the git repository is initialized successfully
+#   E_GIT_INIT when git init fails
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   E_GIT_INIT (read)
+#
+# Side Effects:
+#   Initializes a git repository in the installation directory
+#
+# Example:
+#   project::init::init_git "~/my-new-project"
+#--------------------------------------------------
+project::init::init_git() {
+    local install_dir
+    local output
+
+    install_dir="$1"
+
+    if ! output="$(git -C "${install_dir}" init 2>&1)"
+    then
+        output::print_error 'unable to initialize git repository' \
+                                   'git init failed' \
+                                   "${output}"
+
+        return "${E_GIT_INIT}"
+    fi
+
+    output::print_success 'git repository initialized'
+}
+[[ -v TEST_FLAG ]] || readonly -f project::init::init_git
+
+#--------------------------------------------------
+# Function:
 #   project::init::main <install-dir> <domain>
 #
 # Description:
-#   Orchestrate the project initialization stage: ensure the
-#   installation directory exists, copy the template tree into it,
-#   configure ops/docker/.env with the chosen domain, customize the
-#   imported Dockerfile with the latest FrankenPHP image, and drop
-#   placeholder composer files so subsequent steps have a buildable
-#   Symfony-shaped tree to operate on.
+#   Orchestrate the full project initialization: create the
+#   install directory, copy templates, configure .env, create
+#   placeholder composer files, update the Dockerfile with the
+#   latest FrankenPHP image, and initialize git.
 #
 # Arguments:
 #   <install-dir>  The directory where to install the new project
@@ -317,6 +360,7 @@ project::init::create_composer_files() {
 #   0 when all tasks are done successfully
 #   E_DIR_NOT_CREATED when the directory cannot be created
 #   E_DOCKERFILE when the Dockerfile update fails
+#   E_GIT_INIT when git initialization fails
 #   E_TEMPLATES_NOT_IMPORTED when template copy fails
 #
 # Outputs:
@@ -325,15 +369,11 @@ project::init::create_composer_files() {
 # Globals:
 #   E_DIR_NOT_CREATED        (read)
 #   E_DOCKERFILE             (read)
+#   E_GIT_INIT               (read)
 #   E_TEMPLATES_NOT_IMPORTED (read)
-#   PROJECT_ROOT             (read)
 #
 # Side Effects:
-#   Creates the installation directory if it does not already exist
-#   Copies the template tree into the installation directory
-#   Removes var/ from the installation directory if present
-#   Updates docker/app/Dockerfile with the latest FrankenPHP image
-#   Creates placeholder composer.json and composer.lock files
+#   Creates and populates the installation directory
 #
 # Example:
 #   project::init::main "~/my-new-project" "app.localhost"
@@ -366,6 +406,10 @@ project::init::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     project::init::create_composer_files "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::init_git "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 }
