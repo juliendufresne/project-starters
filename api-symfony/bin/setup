@@ -161,26 +161,27 @@ setup::main::parse_args() {
 #   setup::main::cleanup
 #
 # Description:
-#   Remove the installation directory when the setup script exits with a
-#   non-zero status.
+#   Remove the installation directory when the setup script exits
+#   with a non-zero status.
 #
 # Arguments:
 #   N/A
 #
 # Returns:
-#   Propagates the exit status it was invoked with
+#   0 Always
 #
 # Outputs:
 #   Writes nothing
 #
 # Globals:
-#   INSTALL_DIR             (read)
 #   _OUTPUT_PENDING_MESSAGE (read/write)
 #   _OUTPUT_SPINNER_PID     (read/write)
+#   INSTALL_DIR             (read)
 #
 # Side Effects:
-#   Clears any active pending output line. Removes the installation
-#   directory if it exists and the script exited with a non-zero status.
+#   Clears any active pending output line
+#   Removes the installation directory if it exists and the script
+#   exited with a non-zero status
 #
 # Example:
 #   trap setup::main::cleanup EXIT
@@ -192,6 +193,13 @@ setup::main::cleanup() {
 
     if [[ "${exit_status}" -ne 0 && -n "${INSTALL_DIR:-}" && -d "${INSTALL_DIR:-}" ]]
     then
+        output::print_pending 'cleaning up incomplete installation'
+        if [[ -f "${INSTALL_DIR}/Makefile" ]] && make -qp -C "${INSTALL_DIR}" 2>/dev/null | grep -q '^down:'
+        then
+            make -C "${INSTALL_DIR}" --no-print-directory down &>/dev/null || true
+        fi
+        output::clear_pending
+
         rm -rf "${INSTALL_DIR}"
     fi
 

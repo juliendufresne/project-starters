@@ -6,6 +6,8 @@ DEV_IMAGE ?= dev-tools
 _TTY := $(shell [ -t 0 ] && printf -- '-t')
 _DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
 
+COMPOSE_WITH_ENV_FILES := docker compose --env-file ops/docker/.env$(if $(wildcard ops/docker/.env.local), --env-file ops/docker/.env.local,) -f ops/docker/compose.yaml
+
 comma := ,
 
 _D := \033[2m
@@ -20,9 +22,63 @@ log_c = printf "$(_D)  $$ %s$(_R) $(_C)%s$(_R)\n" "$(1)" "$(2)"
 ##@ ── Project setup ───────────────────────────────────────────────────────────
 
 .PHONY: clean
-clean: ## Remove all generated files
+clean: down ## Remove all generated files
 	@for dir in var vendor; do if [ -d "$${dir}" ]; then printf 'Removing %s/ … ' "$${dir}"; rm -rf "$${dir}"; printf 'done\n'; fi; done
 	@for file in ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
+
+##@ ── Containers ──────────────────────────────────────────────────────────────
+
+.PHONY: up
+up: ## Build image if needed, start app development server
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) up -d)
+	@$(COMPOSE_WITH_ENV_FILES) up -d
+
+# Sentinel file recording the last successful container (re)creation.
+# Lives under var/ (gitignored) so Make can compare its mtime against the
+# compose file, the app Dockerfile and its dev config inputs, and the
+# optional .env / .env.local overrides.
+UP_ENSURE_STAMP := var/.up-ensure.stamp
+
+# .env files are optional: $(wildcard) drops the ones that do not exist on disk.
+UP_ENSURE_DEPS := ops/docker/compose.yaml \
+	ops/docker/app/Dockerfile \
+	ops/docker/app/conf.d/10-opcache.ini \
+	ops/docker/app/conf.d/10-security.ini \
+	ops/docker/app/Caddyfile.development \
+	$(wildcard ops/docker/.env) \
+	$(wildcard ops/docker/.env.local)
+
+.PHONY: up-ensure
+up-ensure: $(UP_ENSURE_STAMP) ## Start app containers, recreating them when compose/Dockerfile/env inputs changed
+	@if [ -z "$$($(COMPOSE_WITH_ENV_FILES) ps --services --filter status=running 2>/dev/null | grep -x app)" ]; then \
+		$(MAKE) --no-print-directory up; \
+		touch $(UP_ENSURE_STAMP); \
+	fi
+
+$(UP_ENSURE_STAMP): $(UP_ENSURE_DEPS)
+	@printf 'Container inputs changed — rebuilding and recreating containers...\n'
+	@$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory up
+	@mkdir -p $(dir $@)
+	@touch $@
+
+.PHONY: down
+down: ## Stop and remove app containers
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) down -v)
+	@$(COMPOSE_WITH_ENV_FILES) down -v
+
+.PHONY: restart
+restart: down composer-install up ## Rebuild image, reinstall packages, and recreate containers (use after image changes)
+
+.PHONY: logs
+logs: up-ensure ## Stream app container logs
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) logs -f app)
+	@$(COMPOSE_WITH_ENV_FILES) logs -f app
+
+.PHONY: build
+build: ## Build the Docker image
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) build)
+	@$(COMPOSE_WITH_ENV_FILES) build
 
 ##@ ── Dev toolbox ─────────────────────────────────────────────────────────────
 

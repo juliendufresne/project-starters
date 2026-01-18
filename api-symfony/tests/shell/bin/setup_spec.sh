@@ -224,7 +224,60 @@ Describe 'bin/setup'
 
             When call wrapper::setup::main::cleanup
             The status should equal 2
-            The stdout should equal 'success'
+            The line 1 of stdout should equal '  … cleaning up incomplete installation'
+            The line 2 of stdout should equal 'success'
+            The stderr should be blank
+        End
+
+        It 'runs make down before removing install-dir when a Makefile exists'
+            wrapper::setup::main::cleanup() {
+                local -i exit_status
+                local make_call_file
+                local real_install_dir
+
+                f() { return 2; }
+
+                make() {
+                    if [[ "$*" == *-qp* ]]
+                    then
+                        printf 'down:\n'
+
+                        return 0
+                    fi
+                    printf '%s\n' "$*" > "${make_call_file}"
+
+                    return 0
+                }
+
+                real_install_dir="${INSTALL_DIR:-}"
+                INSTALL_DIR="$(mktemp -d -t shellcheck-setup.XXXXXXXXXX)"
+                make_call_file="$(mktemp -t shellcheck-setup-make.XXXXXXXXXX)"
+                touch "${INSTALL_DIR}/Makefile"
+
+                f
+                setup::main::cleanup
+                exit_status=$?
+
+                if [[ -d "${INSTALL_DIR}" ]]
+                then
+                    printf 'error\nDirectory should have been deleted\n'
+                    rm -r "${INSTALL_DIR}"
+                else
+                    printf 'success\n'
+                fi
+
+                cat "${make_call_file}"
+                rm -f "${make_call_file}"
+                INSTALL_DIR="${real_install_dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::setup::main::cleanup
+            The status should equal 2
+            The line 1 of stdout should equal '  … cleaning up incomplete installation'
+            The line 2 of stdout should equal 'success'
+            The line 3 of stdout should match pattern "-C * --no-print-directory down"
             The stderr should be blank
         End
 
