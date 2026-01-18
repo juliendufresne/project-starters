@@ -394,15 +394,87 @@ reconcile::expected_files() {
 
 #--------------------------------------------------
 # Function:
+#   reconcile::compare_remaining_files <install-dir>
+#
+# Description:
+#   Detect remaining files in scaffold/ that differ from their
+#   counterparts in the project root. If any conflicts exist, list
+#   them and return an error.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when no conflicts are detected
+#   E_RECONCILE_CONFLICT when conflicting files are found
+#
+# Outputs:
+#   Writes conflicting file list and error message to stdout
+#
+# Globals:
+#   E_RECONCILE_CONFLICT (read)
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   reconcile::compare_remaining_files "~/my-new-project"
+#--------------------------------------------------
+reconcile::compare_remaining_files() {
+    local -a conflicted_diffs
+    local -a conflicted_files
+    local index
+    local install_dir
+    local relpath
+
+    install_dir="$1"
+    conflicted_files=()
+
+    output::print_pending "ensuring non managed files don't conflict"
+
+    while IFS= read -r relpath
+    do
+        if [[ -e "${install_dir}/${relpath}" ]] && ! diff -q "${install_dir}/${relpath}" "${install_dir}/scaffold/${relpath}" &>/dev/null
+        then
+            conflicted_files+=("${relpath}")
+            # if it's a space problem, temporarily add | cat -t and remove the --color=always
+            conflicted_diffs+=("$(diff -u --color=always --label expected-generated-version "${install_dir}/${relpath}" --label generated-version-found "${install_dir}/scaffold/${relpath}" 2>&1 | sed 's/^/    /' || true)")
+        fi
+    done < <(find "${install_dir}/scaffold" -not -type d | sed "s|^${install_dir}/scaffold/||" || true)
+
+    if [[ "${#conflicted_files[@]}" -gt 0 ]]
+    then
+        output::print_error "ensuring non managed files don't conflict" 'resolve conflicts'
+
+        printf '\n  The generated symfony project would overwrite these existing templates files:\n'
+
+        for index in "${!conflicted_files[@]}"
+        do
+            printf -- '    - %s\n' "${conflicted_files[${index}]}"
+            printf -- "%b\n" "${conflicted_diffs[${index}]}"
+            printf '\n'
+        done
+
+        printf '\n'
+        printf '    You should edit the template file located in the %s directory\n' "${PROJECT_ROOT}/templates/"
+
+        return "${E_RECONCILE_CONFLICT}"
+    fi
+
+    output::print_success 'no conflict detected between symfony generated files and ours'
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::compare_remaining_files
+
+#--------------------------------------------------
+# Function:
 #   reconcile::main <install-dir>
 #
 # Description:
-#   Orchestrate the reconciliation phase by removing unused
-#   directories generated under the Symfony scaffold folder,
-#   merging the .env file with the template version, merging
-#   the .gitignore file with the template version, and
-#   reconciling expected generated files with the template
-#   versions.
+#   Orchestrate the full reconciliation phase: clean up scaffold
+#   directories, merge the .env, compare config files against known
+#   expected versions, check remaining conflicts, copy the scaffold
+#   into the project root, and remove the scaffold directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -410,6 +482,7 @@ reconcile::expected_files() {
 # Returns:
 #   0 when reconciliation completes successfully
 #   E_RECONCILE_CLEANUP from reconcile::cleanup_scaffold
+#   E_RECONCILE_CONFLICT from reconcile::compare_remaining_files
 #   E_RECONCILE_DOTENV from reconcile::dotenv_file
 #   E_RECONCILE_FILE_DIFFER from reconcile::expected_files
 #   E_RECONCILE_GITIGNORE from reconcile::gitignore_file
@@ -420,6 +493,7 @@ reconcile::expected_files() {
 #
 # Globals:
 #   E_RECONCILE_CLEANUP (read)
+#   E_RECONCILE_CONFLICT (read)
 #   E_RECONCILE_DOTENV (read)
 #   E_RECONCILE_FILE_DIFFER (read)
 #   E_RECONCILE_GITIGNORE (read)
@@ -427,14 +501,8 @@ reconcile::expected_files() {
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
-#   Removes unused directories from scaffold/ inside the
-#   installation directory
-#   Modifies scaffold/.env and removes the root .env file in
-#   the installation directory
-#   Modifies scaffold/.gitignore and removes the root .gitignore
-#   file in the installation directory
-#   Replaces generated files in scaffold/ with the template
-#   versions
+#   Copies scaffold/ contents to the project root
+#   Removes the scaffold/ directory
 #
 # Example:
 #   reconcile::main "~/my-new-project"
@@ -463,9 +531,17 @@ reconcile::main() {
     reconcile::expected_files "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    reconcile::compare_remaining_files "${install_dir}" || return $?
+
+    pushd "${install_dir}" &>/dev/null
+    cp -rf scaffold/. .
+    rm -r scaffold
+    popd &>/dev/null
+
+    output::print_success 'symfony project installed to directory'
 }
 [[ -v TEST_FLAG ]] || readonly -f reconcile::main
-
 
 # ─── Constants / globals ──────────────────────────────────────────────────────
 

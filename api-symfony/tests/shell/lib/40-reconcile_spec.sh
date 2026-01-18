@@ -408,6 +408,82 @@ Describe 'lib/40-reconcile.sh'
     End
 
     # ==========================================================================
+    # reconcile::compare_remaining_files
+    # ==========================================================================
+    Describe 'reconcile::compare_remaining_files'
+
+        wrapper::reconcile::compare_remaining_files() {
+            local dir
+            local exit_status
+            local picked_scenario
+            local current_scenario_name
+
+            picked_scenario="${1}"
+
+            dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+
+            current_scenario_name="no-files"
+            mkdir -p "${dir}/${current_scenario_name}/scaffold"
+
+            current_scenario_name="no-file-changes"
+            mkdir -p "${dir}/${current_scenario_name}/scaffold"
+            printf 'file with the same content\n' > "${dir}/${current_scenario_name}/file.txt"
+            printf 'file with the same content\n' > "${dir}/${current_scenario_name}/scaffold/file.txt"
+
+            current_scenario_name="no-matching-file-in-root"
+            mkdir -p "${dir}/${current_scenario_name}/scaffold"
+            printf 'file with no matching counterpart in root\n' > "${dir}/${current_scenario_name}/scaffold/file.txt"
+
+            current_scenario_name="with-file-changes"
+            mkdir -p "${dir}/${current_scenario_name}/scaffold"
+            printf 'file with different content in root\n' > "${dir}/${current_scenario_name}/file.txt"
+            printf 'file with different content in scaffold\n' > "${dir}/${current_scenario_name}/scaffold/file.txt"
+
+            reconcile::compare_remaining_files "${dir}/${picked_scenario}"
+            exit_status=$?
+
+            rm -rf "${dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'returns success when there are no files to check'
+            When call wrapper::reconcile::compare_remaining_files 'no-files'
+            The status should be success
+            The stdout should include 'no conflict detected between symfony generated files and ours'
+            The stderr should be blank
+        End
+
+        It 'returns success when all files matches expected version'
+            When call wrapper::reconcile::compare_remaining_files 'no-file-changes'
+            The status should be success
+            The stdout should include 'no conflict detected between symfony generated files and ours'
+            The stderr should be blank
+        End
+
+        It 'returns success when generated file is not in root folder (templates/ equivalent)'
+            When call wrapper::reconcile::compare_remaining_files 'no-matching-file-in-root'
+            The status should be success
+            The stdout should include 'no conflict detected between symfony generated files and ours'
+            The stderr should be blank
+        End
+
+        It 'returns E_RECONCILE_CONFLICT and show a helpful message when there are conflicts'
+            When call wrapper::reconcile::compare_remaining_files 'with-file-changes'
+            The status should equal "${E_RECONCILE_CONFLICT}"
+            The stdout should include 'resolve conflicts'
+            The stdout should include 'The generated symfony project would overwrite these existing templates files:'
+            The stdout should include '- file.txt'
+            The stdout should include '--- expected-generated-version'
+            The stdout should include '+++ generated-version-found'
+            The stdout should include '-file with different content in root'
+            The stdout should include '+file with different content in scaffold'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # reconcile::main
     # ==========================================================================
     Describe 'reconcile::main'
@@ -418,11 +494,16 @@ Describe 'lib/40-reconcile.sh'
         reconcile::dotenv_file() { :; }
         reconcile::gitignore_file() { :; }
         reconcile::expected_files() { :; }
+        reconcile::compare_remaining_files() { :; }
+        cp() { printf 'scaffold files and directories copied to root\n'; }
+        rm() { printf 'scaffold folder removed\n'; }
 
         It 'succeeds when every call passes'
             When call reconcile::main /tmp/not-used
             The status should be success
-            The stdout should be blank
+            The stdout should include 'symfony project installed to directory'
+            The stdout should include 'scaffold files and directories copied to root'
+            The stdout should include 'scaffold folder removed'
             The stderr should be blank
         End
 
@@ -455,6 +536,15 @@ Describe 'lib/40-reconcile.sh'
 
         It 'returns reconcile::expected_files exit status when it fails'
             reconcile::expected_files() { return 99; }
+
+            When call reconcile::main /tmp/not-used
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'returns reconcile::compare_remaining_files exit status when it fails'
+            reconcile::compare_remaining_files() { return 99; }
 
             When call reconcile::main /tmp/not-used
             The status should equal 99

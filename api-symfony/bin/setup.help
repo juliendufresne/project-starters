@@ -31,6 +31,7 @@ Bootstrap a new Symfony project from the starter template.
   {RED}15{RESET}  Reconciliation of .gitignore file failed
   {RED}16{RESET}  Missing an expected generated file
   {RED}17{RESET}  Wrong content for a generated file that we want to modify
+  {RED}18{RESET}  Wrong content for a generated file that was not expected to be generated
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

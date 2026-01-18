@@ -38,6 +38,7 @@ readonly E_RECONCILE_DOTENV=14         # Reconciliation of .env file failed
 readonly E_RECONCILE_GITIGNORE=15      # Reconciliation of .gitignore file failed
 readonly E_RECONCILE_MISSING_FILE=16   # Missing an expected generated file
 readonly E_RECONCILE_FILE_DIFFER=17    # Wrong content for a generated file that we want to modify
+readonly E_RECONCILE_CONFLICT=18       # Wrong content for a generated file that was not expected to be generated
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -55,6 +56,7 @@ export E_RECONCILE_DOTENV
 export E_RECONCILE_GITIGNORE
 export E_RECONCILE_MISSING_FILE
 export E_RECONCILE_FILE_DIFFER
+export E_RECONCILE_CONFLICT
 
 ## docker-tag-find specific
 

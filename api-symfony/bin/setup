@@ -277,6 +277,7 @@ setup::main::interrupt() {
 #   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed
 #   E_RECONCILE_MISSING_FILE when Missing an expected generated file
 #   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify
+#   E_RECONCILE_CONFLICT when Wrong content for a generated file that was not expected to be generated
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
