@@ -398,6 +398,61 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::remove_composer_files
+    # ==========================================================================
+    Describe 'symfony::bootstrap::remove_composer_files'
+
+        It 'removes composer.json, composer.lock and vendor/'
+            wrapper::symfony::bootstrap::remove_composer_files() {
+                local dir
+                local exit_status
+
+                dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+                touch "${dir}/composer.json" "${dir}/composer.lock"
+                mkdir -p "${dir}/vendor"
+
+                symfony::bootstrap::remove_composer_files "${dir}"
+                exit_status=$?
+
+                [[ ! -f "${dir}/composer.json" ]] && printf 'json gone\n'
+                [[ ! -f "${dir}/composer.lock" ]] && printf 'lock gone\n'
+                [[ ! -d "${dir}/vendor" ]]        && printf 'vendor gone\n'
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::symfony::bootstrap::remove_composer_files
+            The status should be success
+            The stdout should include 'json gone'
+            The stdout should include 'lock gone'
+            The stdout should include 'vendor gone'
+            The stderr should be blank
+        End
+
+        It 'outputs a success message'
+            wrapper::symfony::bootstrap::remove_composer_files() {
+                local dir
+                local exit_status
+
+                dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+                touch "${dir}/composer.json" "${dir}/composer.lock"
+                symfony::bootstrap::remove_composer_files "${dir}"
+                exit_status=$?
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::symfony::bootstrap::remove_composer_files
+            The status should be success
+            The stdout should include 'directory prepared for symfony install'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::main
     # ==========================================================================
     Describe 'symfony::bootstrap::main'
@@ -407,6 +462,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::create_project() { :; }
         symfony::bootstrap::set_php_constraint() { :; }
         symfony::bootstrap::customize_composer() { :; }
+        symfony::bootstrap::remove_composer_files() { :; }
 
         It 'succeeds when every underlying functions succeed'
             When call symfony::bootstrap::main /tmp

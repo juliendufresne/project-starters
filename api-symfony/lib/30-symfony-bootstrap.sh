@@ -281,12 +281,58 @@ symfony::bootstrap::customize_composer() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::remove_composer_files <install-dir>
+#
+# Description:
+#   Remove the placeholder composer.json, composer.lock and vendor
+#   directory from the installation directory to prepare it for a
+#   fresh Symfony install via Composer inside Docker.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a success message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Removes composer.json, composer.lock and vendor/ from the
+#   installation directory
+#
+# Example:
+#   symfony::bootstrap::remove_composer_files ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::remove_composer_files() {
+    local install_dir
+
+    install_dir="$1"
+
+    pushd "${install_dir}" >/dev/null
+
+    rm -rf composer.json \
+           composer.lock \
+           vendor
+
+    popd >/dev/null
+
+    output::print_success 'directory prepared for symfony install'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::remove_composer_files
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::main <install-dir>
 #
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
-#   Symfony skeleton, setting its PHP version constraint and
-#   customizing its composer.json inside the installation directory.
+#   Symfony skeleton, setting its PHP version constraint,
+#   customizing its composer.json and removing the placeholder
+#   composer files inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -310,6 +356,8 @@ symfony::bootstrap::customize_composer() {
 #   installation directory
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
+#   Removes composer.json, composer.lock and vendor/ from the
+#   installation directory
 #
 # Example:
 #   symfony::bootstrap::main ~/my-new-project
@@ -333,6 +381,8 @@ symfony::bootstrap::main() {
     symfony::bootstrap::customize_composer "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::remove_composer_files "${install_dir}"
 }
 [[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::main
 
