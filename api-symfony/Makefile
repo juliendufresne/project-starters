@@ -54,6 +54,7 @@ lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
 	[ -n "$$SHELL_SCRIPTS" ] || { printf 'No shell scripts to lint.\n'; exit 0; }; \
 	$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS); \
 	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: lint-prettier
 lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markdown, JS)
@@ -92,11 +93,13 @@ test-python: tools-ensure ## Run the Python test suite
 test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),shellspec /tests/shell)
 	@$(_DOCKER_DEV_TOOLS_RUN) shellspec tests/shell
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: test-shell-focus
 test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe/Examples preceding with an f
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),bash shellspec --focus tests/shell)
 	@$(_DOCKER_DEV_TOOLS_RUN) shellspec --focus tests/shell
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: coverage-python
 coverage-python: tools-ensure ## Run Python tests with HTML coverage
@@ -109,6 +112,7 @@ coverage-shell: tools-ensure ## Run shellspec with kcov coverage for bin/ and li
 	@rm -rf var/coverage/shell && mkdir -p var/coverage/shell
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),shellspec --kcov tests/shell)
 	$(_DOCKER_DEV_TOOLS_RUN) shellspec --kcov tests/shell
+	@$(MAKE) --no-print-directory -C templates $@
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 

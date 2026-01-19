@@ -33,6 +33,7 @@ Bootstrap a new Symfony project from the starter template.
   {RED}17{RESET}  Missing an expected generated file
   {RED}18{RESET}  Wrong content for a generated file that we want to modify
   {RED}19{RESET}  Wrong content for a generated file that was not expected to be generated
+  {RED}20{RESET}  Project setup script failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

@@ -40,6 +40,8 @@ readonly E_RECONCILE_GITIGNORE=16      # Reconciliation of .gitignore file faile
 readonly E_RECONCILE_MISSING_FILE=17   # Missing an expected generated file
 readonly E_RECONCILE_FILE_DIFFER=18    # Wrong content for a generated file that we want to modify
 readonly E_RECONCILE_CONFLICT=19       # Wrong content for a generated file that was not expected to be generated
+# bin/setup
+readonly E_PROJECT_INSTALL=20          # Project setup script failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -59,6 +61,7 @@ export E_RECONCILE_GITIGNORE
 export E_RECONCILE_MISSING_FILE
 export E_RECONCILE_FILE_DIFFER
 export E_RECONCILE_CONFLICT
+export E_PROJECT_INSTALL
 
 ## docker-tag-find specific
 

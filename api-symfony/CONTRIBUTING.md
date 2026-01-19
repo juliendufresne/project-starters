@@ -104,7 +104,7 @@ Run these commands locally before pushing to catch issues early.
 ### Shell linting
 
 ```bash
-# Run shellcheck on bin/setup and lib/*
+# Run shellcheck on bin/setup, lib/*, and shell scripts in templates/scripts/
 make lint-shell
 ```
 

@@ -359,6 +359,23 @@ Describe 'bin/setup'
     End
 
     # ==========================================================================
+    # setup::main::project_install
+    # ==========================================================================
+    Describe 'setup::main::project_install'
+
+        It 'propagates a non-zero exit status when make install fails'
+            make() { return 42; }
+
+            INSTALL_DIR='/tmp/project-install-dir'
+            When call setup::main::project_install
+            The status should equal 42
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # setup::main
     # ==========================================================================
     Describe 'setup::main'
@@ -368,6 +385,7 @@ Describe 'bin/setup'
         project::init::main() { :; }
         symfony::bootstrap::main() { :; }
         reconcile::main() { :; }
+        setup::main::project_install() { :; }
 
         It 'succeeds when all underlying functions succeed'
             When call setup::main
@@ -426,6 +444,15 @@ Describe 'bin/setup'
 
             When call setup::main
             The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'overrides error from setup::main::project_install when it fails'
+            setup::main::project_install() { return 99; }
+
+            When call setup::main
+            The status should equal "${E_PROJECT_INSTALL}"
             The stdout should be blank
             The stderr should be blank
         End

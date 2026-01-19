@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ─── Functions ────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   install::interrupt <exit-status>
+#
+# Description:
+#   Handle an interrupt or termination signal by disabling setup traps,
+#   running the cleanup routine with the signal-specific exit status,
+#   and exiting with that same status.
+#
+# Arguments:
+#   <exit-status>  Exit status to use for cleanup and process exit
+#                  130 for SIGINT, 143 for SIGTERM
+#
+# Returns:
+#   Does not return. Exits the current shell process.
+#
+# Outputs:
+#   Writes nothing directly
+#
+# Globals:
+#   INSTALL_DIR             (read)
+#   _OUTPUT_PENDING_MESSAGE (read/write)
+#   _OUTPUT_SPINNER_PID     (read/write)
+#
+# Side Effects:
+#   Clears EXIT, SIGINT and SIGTERM traps to avoid recursive cleanup
+#   Runs output::cleanup
+#   Exits the current shell process
+#
+# Example:
+#   trap 'install::interrupt 130' SIGINT
+#   trap 'install::interrupt 143' SIGTERM
+install::interrupt() {
+    local exit_status="$1"
+
+    trap - EXIT SIGINT SIGTERM
+    output::cleanup "${exit_status}"
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::interrupt
+
+#--------------------------------------------------
+# Function:
+#   install::configure::stop_app
+#
+# Description:
+#   Stop the project Docker containers using docker compose down.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_LAUNCH when the containers fail to stop
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Stops the Docker containers for the project
+#
+# Example:
+#   install::configure::stop_app
+#--------------------------------------------------
+install::configure::stop_app() {
+    local output
+
+    output::print_pending 'stopping docker app'
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory down 2>&1)"
+    then
+        output::print_error 'stopping docker app' 'failed to stop docker app' "${output}"
+
+        return "${E_INSTALL_DOCKER_DOWN}"
+    fi
+
+    output::print_success 'docker app stopped'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::stop_app
+
+# ─── Main ─────────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   install::main
+#
+# Description:
+#   Entry point of the project install script. Installs the cleanup and
+#   signal traps, then brings down any running Docker Compose stack so the
+#   install proceeds from a clean, deterministic state.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DOCKER_DOWN when the running app fails to stop
+#
+# Outputs:
+#   Writes stage headers, progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Installs EXIT, SIGINT and SIGTERM traps
+#   Runs output::cleanup on exit
+#   Stops the Docker containers for the project
+#
+# Example:
+#   install::main
+#--------------------------------------------------
+install::main() {
+    trap 'output::cleanup "$?"' EXIT
+    trap 'install::interrupt 130 || true; exit 130' SIGINT
+    trap 'install::interrupt 143 || true; exit 143' SIGTERM
+
+    output::print_stage '⚙️' 'Configuring project'
+
+    install::configure::stop_app || return $?
+}
+[[ -v TEST_FLAG ]] || readonly -f install::main
+
+# ─── Constants / globals ──────────────────────────────────────────────────────
+
+if [[ -z "${PROJECT_ROOT:-}" ]]
+then
+    PROJECT_ROOT=
+    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+    [[ -v TEST_FLAG ]] || readonly PROJECT_ROOT
+fi
+
+# ─── Imports ──────────────────────────────────────────────────────────────────
+
+# shellcheck source=exit-codes.sh
+source "${PROJECT_ROOT}/dev-tools/lib/exit-codes.sh"
+# shellcheck source=output.sh
+source "${PROJECT_ROOT}/dev-tools/lib/output.sh"
+
+# ─── Execute ──────────────────────────────────────────────────────────────────
+
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || install::main "$@"

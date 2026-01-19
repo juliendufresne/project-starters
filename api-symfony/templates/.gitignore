@@ -3,4 +3,7 @@
 # docker
 /ops/docker/.env.local
 
+# shellspec
+/dev-tools/.shellspec-local
+
 ###< app/app ###

@@ -250,6 +250,38 @@ setup::main::interrupt() {
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main::interrupt
 
+#--------------------------------------------------
+# Function:
+#   setup::main::project_install
+#
+# Description:
+#   Runs the project's `make install` target inside INSTALL_DIR.
+#   Kept as a thin, easily-mockable wrapper.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when `make install` succeeds
+#   Non-zero (make's exit status) when it fails
+#
+# Outputs:
+#   Progress messages and errors to stdout
+#
+# Globals:
+#   INSTALL_DIR (read)
+#
+# Side Effects:
+#   Runs the full project install via make (starts Docker containers).
+#
+# Example:
+#   setup::main::project_install
+#--------------------------------------------------
+setup::main::project_install() {
+    make -C "${INSTALL_DIR}" --no-print-directory install
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::project_install
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -287,6 +319,7 @@ setup::main::interrupt() {
 #   E_RECONCILE_MISSING_FILE when Missing an expected generated file
 #   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify
 #   E_RECONCILE_CONFLICT when Wrong content for a generated file that was not expected to be generated
+#   E_PROJECT_INSTALL when Project setup script failed
 #
 # Outputs:
 #   Writes stage headers and progress messages to stdout via requirements::main
@@ -297,6 +330,7 @@ setup::main::interrupt() {
 #   E_DOCKER_DOWN           (read)
 #   E_DOCKERFILE            (read)
 #   E_HELP                  (read)
+#   E_PROJECT_INSTALL       (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
 #   E_SUCCESS               (read)
 #
@@ -305,6 +339,7 @@ setup::main::interrupt() {
 #   Runs project::init::main to initialize the project directory
 #   Runs symfony::bootstrap::main to install the Symfony skeleton inside the install dir
 #   Runs reconcile::main to reconcile scaffold with committed versions inside the install dir
+#   Runs setup::main::project_install to run the project's make install target
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -345,6 +380,8 @@ setup::main() {
     reconcile::main "${INSTALL_DIR}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    setup::main::project_install || return "${E_PROJECT_INSTALL}"
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main
 

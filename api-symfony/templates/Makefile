@@ -21,6 +21,10 @@ log_c = printf "$(_D)  $$ %s$(_R) $(_C)%s$(_R)\n" "$(1)" "$(2)"
 
 ##@ ── Project setup ───────────────────────────────────────────────────────────
 
+.PHONY: install
+install: ## Set up the project (run once after cloning)
+	@dev-tools/bin/install
+
 .PHONY: clean
 clean: down ## Remove all generated files
 	@for dir in var vendor; do if [ -d "$${dir}" ]; then printf 'Removing %s/ … ' "$${dir}"; rm -rf "$${dir}"; printf 'done\n'; fi; done
@@ -137,6 +141,38 @@ fix-prettier: tools-ensure ## Format files in place with Prettier (YAML, JS)
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
 		--write "**/*.{yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
+
+.PHONY: lint-shell
+lint-shell: tools-ensure ## Lint shell scripts with shellcheck
+	@SHELL_SCRIPTS="$(shell git ls-files -z --cached --others --exclude-standard \
+                           | xargs -0 -I{} sh -c '[ -f "$$1" ] && printf "%s\0" "$$1"' _ {} \
+                           | xargs -0 awk 'FNR==1 && /^#!.*sh/ { print FILENAME }')"; \
+	[ -n "$$SHELL_SCRIPTS" ] || { printf 'No shell scripts to lint.\n'; exit 0; }; \
+	$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS); \
+	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
+
+##@ ── Tests ───────────────────────────────────────────────────────────────────
+
+# Useful options:
+# -p to show the 10 slowest (or --profile-limit N for N slowest)
+# -j N parallel executions (but depends on machine)
+.PHONY: test-shell
+test-shell: tools-ensure ## Run the shellspec unit test suite for dev-tools/bin/, dev-tools/lib/, and dev-tools/.githooks/
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),bash -c 'cd dev-tools && shellspec tests/shell')
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec tests/shell'
+
+.PHONY: test-shell-focus
+test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe/Examples preceding with an f
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && shellspec --focus tests/shell)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec --focus tests/shell'
+
+##@ ── Coverage ────────────────────────────────────────────────────────────────
+
+.PHONY: coverage-shell
+coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/bin/, dev-tools/lib/, and dev-tools/.githooks/
+	@rm -rf var/coverage/shell && mkdir -p var/coverage/shell
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && shellspec --kcov tests/shell)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec --kcov tests/shell'
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 
