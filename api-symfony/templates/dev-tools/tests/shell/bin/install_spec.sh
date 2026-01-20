@@ -84,11 +84,314 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::configure::env_local_variable
+    # ==========================================================================
+    Describe 'install::configure::env_local_variable'
+
+        It 'fails when the variable is missing from ops/docker/.env'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'OTHER_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'example'
+                exit_status=$?
+
+                if [[ -f "${tmp_dir}/ops/docker/.env.local" ]]
+                then
+                    cat "${tmp_dir}/ops/docker/.env.local"
+                else
+                    printf '.env.local does not exist\n'
+                fi
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'missing CUSTOM_VALUE definition in ops/docker/.env'
+            The stdout should include '.env.local does not exist'
+            The stderr should be blank
+        End
+
+        It 'uses default value without creating .env.local when requested value matches ops/docker/.env'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'example'
+                exit_status=$?
+
+                if [[ -f "${tmp_dir}/ops/docker/.env.local" ]]
+                then
+                    printf '.env.local exists\n'
+                else
+                    printf '.env.local does not exist\n'
+                fi
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'using default CUSTOM_VALUE (example)'
+            The stdout should include '.env.local does not exist'
+            The stderr should be blank
+        End
+
+        It 'removes the local override when requested value matches ops/docker/.env'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'CUSTOM_VALUE=other\nUNCHANGED_VALUE=kept\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'example'
+                exit_status=$?
+
+                cat "${tmp_dir}/ops/docker/.env.local"
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'using default CUSTOM_VALUE (example)'
+            The stdout should include 'UNCHANGED_VALUE=kept'
+            The stdout should not include 'CUSTOM_VALUE=other'
+            The stderr should be blank
+        End
+
+        It 'removes .env.local when the removed override was the only entry'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'CUSTOM_VALUE=other\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'example'
+                exit_status=$?
+
+                if [[ -f "${tmp_dir}/ops/docker/.env.local" ]]
+                then
+                    printf '.env.local exists\n'
+                else
+                    printf '.env.local does not exist\n'
+                fi
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'using default CUSTOM_VALUE (example)'
+            The stdout should include '.env.local does not exist'
+            The stderr should be blank
+        End
+
+        It 'adds a local override when requested value differs from ops/docker/.env and no local override exists'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'custom'
+                exit_status=$?
+
+                cat "${tmp_dir}/ops/docker/.env.local"
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'custom CUSTOM_VALUE custom added to ops/docker/.env.local'
+            The stdout should include 'CUSTOM_VALUE=custom'
+            The stderr should be blank
+        End
+
+        It 'edits a local override when requested value differs from ops/docker/.env and the local override is outdated'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'CUSTOM_VALUE=old\nUNCHANGED_VALUE=kept\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'custom'
+                exit_status=$?
+
+                cat "${tmp_dir}/ops/docker/.env.local"
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'edited CUSTOM_VALUE to custom in ops/docker/.env.local'
+            The stdout should include 'CUSTOM_VALUE=custom'
+            The stdout should include 'UNCHANGED_VALUE=kept'
+            The stdout should not include 'CUSTOM_VALUE=old'
+            The stderr should be blank
+        End
+
+        It 'leaves a local override unchanged when it already matches the requested value'
+            wrapper::install::configure::env_local_variable() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'CUSTOM_VALUE=example\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'CUSTOM_VALUE=custom\nUNCHANGED_VALUE=kept\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                install::configure::env_local_variable CUSTOM_VALUE 'custom'
+                exit_status=$?
+
+                cat "${tmp_dir}/ops/docker/.env.local"
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::env_local_variable
+            The status should be success
+            The stdout should include 'configuring CUSTOM_VALUE'
+            The stdout should include 'CUSTOM_VALUE unchanged (custom) in ops/docker/.env.local'
+            The stdout should include 'CUSTOM_VALUE=custom'
+            The stdout should include 'UNCHANGED_VALUE=kept'
+            The stdout should not include 'added to ops/docker/.env.local'
+            The stdout should not include 'edited CUSTOM_VALUE'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # install::configure::host_ids
+    # ==========================================================================
+    Describe 'install::configure::host_ids'
+
+        id() { printf '500\n'; }
+
+        It 'configures HOST_UID and HOST_GID from the current user'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+            }
+
+            When call install::configure::host_ids
+            The status should be success
+            The stdout should include 'configure HOST_UID=500'
+            The stdout should include 'configure HOST_GID=500'
+            The stderr should be blank
+        End
+
+        It 'fails when HOST_UID configuration fails'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+                [[ "$1" != 'HOST_UID' ]] || return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            }
+
+            When call install::configure::host_ids
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configure HOST_UID=500'
+            The stdout should not include 'configure HOST_GID=500'
+            The stderr should be blank
+        End
+
+        It 'fails when HOST_GID configuration fails'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+                [[ "$1" != 'HOST_GID' ]] || return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            }
+
+            When call install::configure::host_ids
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configure HOST_UID=500'
+            The stdout should include 'configure HOST_GID=500'
+            The stderr should be blank
+        End
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
 
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
+        install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -97,14 +400,27 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DOCKER_DOWN}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should not include 'install::configure::host_ids called'
             The stderr should be blank
         End
 
-        It 'succeeds when it can stop app'
+        It 'fails when it could not configure host ids'
+            install::configure::host_ids() { printf 'install::configure::host_ids called\n'; return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stderr should be blank
+        End
+
+        It 'succeeds when all task succeed'
             When call install::main
             The status should be success
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
             The stderr should be blank
         End
 

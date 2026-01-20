@@ -86,6 +86,158 @@ install::configure::stop_app() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::configure::stop_app
 
+#--------------------------------------------------
+# Function:
+#   install::configure::env_local_variable <name> <value>
+#
+# Description:
+#   Synchronize one Docker environment variable between ops/docker/.env and
+#   ops/docker/.env.local. The variable must exist in .env. If the requested
+#   value matches the .env value, the local override is removed. Otherwise, the
+#   local override is added or updated.
+#
+# Arguments:
+#   <name>   Environment variable name
+#   <value>  Desired value
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_CUSTOMIZE_DOCKER_ENV when <name> is missing from ops/docker/.env
+#
+# Outputs:
+#   Writes progress, success, and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May write, update, or remove entries in ${PROJECT_ROOT}/ops/docker/.env.local
+#   May remove ${PROJECT_ROOT}/ops/docker/.env.local when it becomes empty
+#
+# Example:
+#   install::configure::env_local_variable POSTGRES_PORT 5433
+#--------------------------------------------------
+install::configure::env_local_variable() {
+    local env_file
+    local env_value
+    local local_env_file
+    local local_value
+    local name
+    local tmp
+    local value
+
+    name="$1"
+    value="$2"
+
+    env_file="${PROJECT_ROOT}/ops/docker/.env"
+    local_env_file="${PROJECT_ROOT}/ops/docker/.env.local"
+
+    output::print_pending "configuring ${name}"
+
+    env_value="$(
+        set -a
+        # shellcheck source=/dev/null
+        [[ ! -f "${env_file}" ]] || source "${env_file}"
+        set +a
+
+        printf '%s' "${!name:-}"
+    )"
+
+    if [[ -z "${env_value}" ]]
+    then
+        output::print_error "configuring ${name}" "missing ${name} definition in ops/docker/.env"
+
+        return "${E_INSTALL_CUSTOMIZE_DOCKER_ENV}"
+    fi
+
+    local_value="$(
+        set -a
+        # shellcheck source=/dev/null
+        [[ ! -f "${local_env_file}" ]] || source "${local_env_file}"
+        set +a
+
+        printf '%s' "${!name:-}"
+    )"
+
+    if [[ "${env_value}" == "${value}" ]]
+    then
+        if [[ -n "${local_value}" ]]
+        then
+            tmp="$(mktemp)"
+
+            sed "/^${name}=/d" "${local_env_file}" > "${tmp}"
+            if [[ -s "${tmp}" ]]
+            then
+                mv "${tmp}" "${local_env_file}"
+            else
+                rm "${tmp}" "${local_env_file}"
+            fi
+        fi
+
+        output::print_success "using default ${name} (${value})"
+
+        return 0
+    fi
+
+    if [[ -z "${local_value}" ]]
+    then
+        printf '%s=%s\n' "${name}" "${value}" >> "${local_env_file}"
+        output::print_success "custom ${name} ${value} added to ops/docker/.env.local"
+
+        return 0
+    fi
+
+    if [[ "${local_value}" != "${value}" ]]
+    then
+        tmp="$(mktemp)"
+        sed "s/^${name}=.*/${name}=${value}/" "${local_env_file}" > "${tmp}" && mv "${tmp}" "${local_env_file}"
+
+        output::print_success "edited ${name} to ${value} in ops/docker/.env.local"
+
+        return 0
+    fi
+
+    output::print_success "${name} unchanged (${value}) in ops/docker/.env.local"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::env_local_variable
+
+#--------------------------------------------------
+# Function:
+#   install::configure::host_ids
+#
+# Description:
+#   Write HOST_UID and HOST_GID for the current user to ops/docker/.env.local.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a progress message to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Writes HOST_UID and HOST_GID to ${PROJECT_ROOT}/ops/docker/.env.local
+#
+# Example:
+#   install::configure::host_ids
+#--------------------------------------------------
+install::configure::host_ids() {
+    local name
+    local host_id
+
+    host_id="$(id -u)"
+    install::configure::env_local_variable 'HOST_UID' "${host_id}" || return $?
+
+    host_id="$(id -g)"
+    install::configure::env_local_variable 'HOST_GID' "${host_id}" || return $?
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::host_ids
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -94,8 +246,9 @@ install::configure::stop_app() {
 #
 # Description:
 #   Entry point of the project install script. Installs the cleanup and
-#   signal traps, then brings down any running Docker Compose stack so the
-#   install proceeds from a clean, deterministic state.
+#   signal traps, brings down any running Docker Compose stack so the
+#   install proceeds from a clean, deterministic state, then configures
+#   the host UID and GID so bind-mounted files keep correct ownership.
 #
 # Arguments:
 #   N/A
@@ -103,6 +256,7 @@ install::configure::stop_app() {
 # Returns:
 #   0 on success
 #   E_INSTALL_DOCKER_DOWN when the running app fails to stop
+#   E_INSTALL_CUSTOMIZE_DOCKER_ENV when an environment variable is missing from ops/docker/.env
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -114,6 +268,7 @@ install::configure::stop_app() {
 #   Installs EXIT, SIGINT and SIGTERM traps
 #   Runs output::cleanup on exit
 #   Stops the Docker containers for the project
+#   Creates and populates ops/docker/.env.local
 #
 # Example:
 #   install::main
@@ -126,6 +281,7 @@ install::main() {
     output::print_stage '⚙️' 'Configuring project'
 
     install::configure::stop_app || return $?
+    install::configure::host_ids || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
