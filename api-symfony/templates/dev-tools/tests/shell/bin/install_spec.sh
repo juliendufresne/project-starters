@@ -386,12 +386,50 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::docker::check_reachability
+    # ==========================================================================
+    Describe 'install::docker::check_reachability'
+
+        docker::is_installed() { :; }
+        docker::is_running() { :; }
+
+        It 'fails when docker is not installed'
+            docker::is_installed() { return 1; }
+
+            When call install::docker::check_reachability
+            The status should equal ${E_INSTALL_DOCKER_NOT_INSTALLED}
+            The stdout should include 'checking docker'
+            The stdout should include 'Docker is not installed'
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not running'
+            docker::is_running() { return 1; }
+
+            When call install::docker::check_reachability
+            The status should equal ${E_INSTALL_DOCKER_NOT_RUNNING}
+            The stdout should include 'checking docker'
+            The stdout should include 'Docker is not running'
+            The stderr should be blank
+        End
+
+        It 'succeeds when docker is installed and running'
+            When call install::docker::check_reachability
+            The status should be success
+            The stdout should include 'docker is installed and running'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
 
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
+        install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -401,6 +439,8 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
             The stderr should be blank
         End
 
@@ -412,6 +452,21 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
+            The stderr should be blank
+        End
+
+        It 'fails when docker is not reachable'
+            install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; return ${E_INSTALL_DOCKER_NOT_RUNNING}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_DOCKER_NOT_RUNNING}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
             The stderr should be blank
         End
 
@@ -421,6 +476,8 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
             The stderr should be blank
         End
 

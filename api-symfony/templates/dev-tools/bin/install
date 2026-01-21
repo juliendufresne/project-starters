@@ -238,6 +238,56 @@ install::configure::host_ids() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::configure::host_ids
 
+#--------------------------------------------------
+# Function:
+#   install::docker::check_reachability
+#
+# Description:
+#   Verify Docker is installed and the daemon is accessible.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
+#   E_INSTALL_DOCKER_NOT_RUNNING when the Docker daemon is not running
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   install::docker::check_reachability
+#--------------------------------------------------
+install::docker::check_reachability() {
+    if ! docker::is_installed
+    then
+        output::print_error 'checking docker' \
+            'Docker is not installed' \
+            'Install Docker, ensure it is in your PATH, then retry.'
+
+        return "${E_INSTALL_DOCKER_NOT_INSTALLED}"
+    fi
+
+    if ! docker::is_running
+    then
+        output::print_error 'checking docker' \
+            'Docker is not running' \
+            'Start Docker and retry.'
+
+        return "${E_INSTALL_DOCKER_NOT_RUNNING}"
+    fi
+
+    output::print_success 'docker is installed and running'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::docker::check_reachability
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -247,8 +297,9 @@ install::configure::host_ids() {
 # Description:
 #   Entry point of the project install script. Installs the cleanup and
 #   signal traps, brings down any running Docker Compose stack so the
-#   install proceeds from a clean, deterministic state, then configures
-#   the host UID and GID so bind-mounted files keep correct ownership.
+#   install proceeds from a clean, deterministic state, configures the
+#   host UID and GID so bind-mounted files keep correct ownership, then
+#   verifies Docker is reachable before any image work begins.
 #
 # Arguments:
 #   N/A
@@ -257,6 +308,8 @@ install::configure::host_ids() {
 #   0 on success
 #   E_INSTALL_DOCKER_DOWN when the running app fails to stop
 #   E_INSTALL_CUSTOMIZE_DOCKER_ENV when an environment variable is missing from ops/docker/.env
+#   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
+#   E_INSTALL_DOCKER_NOT_RUNNING when the Docker daemon is not running
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -282,6 +335,10 @@ install::main() {
 
     install::configure::stop_app || return $?
     install::configure::host_ids || return $?
+
+    output::print_stage '🐳' 'Building Docker images'
+
+    install::docker::check_reachability || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
@@ -299,6 +356,8 @@ fi
 
 # shellcheck source=exit-codes.sh
 source "${PROJECT_ROOT}/dev-tools/lib/exit-codes.sh"
+# shellcheck source=docker.sh
+source "${PROJECT_ROOT}/dev-tools/lib/docker.sh"
 # shellcheck source=output.sh
 source "${PROJECT_ROOT}/dev-tools/lib/output.sh"
 
