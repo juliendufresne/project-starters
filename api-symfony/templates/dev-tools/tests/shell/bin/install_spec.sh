@@ -423,6 +423,36 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::docker::build_app_image
+    # ==========================================================================
+    Describe 'install::docker::build_app_image'
+
+        It 'fails when something went wrong during docker compose build'
+            docker::app::build() { printf 'output 2\n'; printf 'stderr 2 should be in output' >&2; return 2; }
+
+            When call install::docker::build_app_image
+            The status should equal ${E_INSTALL_APP_IMAGE}
+            The stdout should include 'building docker images'
+            The stdout should include 'failed to build docker image'
+            The stdout should include 'output 2'
+            The stdout should include 'stderr 2 should be in output'
+            The stderr should be blank
+        End
+
+        It 'succeeds when docker compose build succeeds'
+            docker::app::build() { printf 'output 2\n'; printf 'stderr 2 should be in output' >&2; }
+
+            When call install::docker::build_app_image
+            The status should be success
+            The stdout should include 'docker images built'
+            The stdout should not include 'output 2'
+            The stdout should not include 'stderr 2 should be in output'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -430,6 +460,7 @@ Describe 'dev-tools/bin/install'
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
         install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
+        install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -441,6 +472,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::configure::host_ids called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::build_app_image called'
             The stderr should be blank
         End
 
@@ -454,6 +486,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::configure::host_ids called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::build_app_image called'
             The stderr should be blank
         End
 
@@ -467,6 +500,21 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not build docker image'
+            install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; return ${E_INSTALL_APP_IMAGE}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_APP_IMAGE}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::build_app_image called'
             The stderr should be blank
         End
 
@@ -478,6 +526,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::build_app_image called'
             The stderr should be blank
         End
 

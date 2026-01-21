@@ -56,4 +56,39 @@ Describe 'dev-tools/lib/docker.sh'
 
     End
 
+    # ==========================================================================
+    # docker::app::build
+    # ==========================================================================
+    Describe 'docker::app::build'
+
+        It 'calls docker compose build'
+            docker() { printf '%s\n' "$*"; }
+
+            When call docker::app::build
+            The status should be success
+            The stdout should include 'compose'
+            The stdout should include 'build'
+            The stderr should be blank
+        End
+
+        It 'includes the compose file path'
+            docker() { printf '%s\n' "$*"; }
+
+            When call docker::app::build
+            The status should be success
+            The stdout should include 'ops/docker/compose.yaml'
+            The stderr should be blank
+        End
+
+        It 'propagates docker compose failure'
+            docker() { return 99; }
+
+            When call docker::app::build
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
 End

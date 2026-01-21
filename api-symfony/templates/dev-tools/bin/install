@@ -288,6 +288,49 @@ install::docker::check_reachability() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::docker::check_reachability
 
+#--------------------------------------------------
+# Function:
+#   install::docker::build_app_image
+#
+# Description:
+#   Build the project Docker image using docker compose.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_APP_IMAGE when the image build fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Builds the Docker image for the project
+#
+# Example:
+#   install::docker::build_app_image
+#--------------------------------------------------
+install::docker::build_app_image() {
+    local -i exit_status
+    local output
+
+    output::print_pending 'building docker images'
+
+    if ! output="$(docker::app::build 2>&1)"
+    then
+        output::print_error 'building docker images' 'failed to build docker image' "${output}"
+
+        return "${E_INSTALL_APP_IMAGE}"
+    fi
+
+    output::print_success 'docker images built'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::docker::build_app_image
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -298,8 +341,8 @@ install::docker::check_reachability() {
 #   Entry point of the project install script. Installs the cleanup and
 #   signal traps, brings down any running Docker Compose stack so the
 #   install proceeds from a clean, deterministic state, configures the
-#   host UID and GID so bind-mounted files keep correct ownership, then
-#   verifies Docker is reachable before any image work begins.
+#   host UID and GID so bind-mounted files keep correct ownership,
+#   verifies Docker is reachable, then builds the project Docker image.
 #
 # Arguments:
 #   N/A
@@ -310,6 +353,7 @@ install::docker::check_reachability() {
 #   E_INSTALL_CUSTOMIZE_DOCKER_ENV when an environment variable is missing from ops/docker/.env
 #   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
 #   E_INSTALL_DOCKER_NOT_RUNNING when the Docker daemon is not running
+#   E_INSTALL_APP_IMAGE when the Docker image build fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -322,6 +366,7 @@ install::docker::check_reachability() {
 #   Runs output::cleanup on exit
 #   Stops the Docker containers for the project
 #   Creates and populates ops/docker/.env.local
+#   Builds the Docker image for the project
 #
 # Example:
 #   install::main
@@ -339,6 +384,7 @@ install::main() {
     output::print_stage '🐳' 'Building Docker images'
 
     install::docker::check_reachability || return $?
+    install::docker::build_app_image || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
