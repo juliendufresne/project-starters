@@ -453,6 +453,36 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::docker::build_dev_tools_image
+    # ==========================================================================
+    Describe 'install::docker::build_dev_tools_image'
+
+        It 'fails when docker build fails'
+            docker::dev_tools::build() { printf 'build output\n'; printf 'build stderr\n' >&2; return 2; }
+
+            When call install::docker::build_dev_tools_image
+            The status should equal ${E_INSTALL_DEV_TOOLS_IMAGE}
+            The stdout should include 'building dev docker image'
+            The stdout should include 'failed to build dev docker image'
+            The stdout should include 'build output'
+            The stdout should include 'build stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds when docker build succeeds'
+            docker::dev_tools::build() { printf 'build output\n'; printf 'build stderr\n' >&2; }
+
+            When call install::docker::build_dev_tools_image
+            The status should be success
+            The stdout should include 'dev docker image built'
+            The stdout should not include 'build output'
+            The stdout should not include 'build stderr'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -461,6 +491,7 @@ Describe 'dev-tools/bin/install'
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
         install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
         install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
+        install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -473,6 +504,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
             The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
         End
 
@@ -487,6 +519,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
             The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
         End
 
@@ -501,6 +534,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
             The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
         End
 
@@ -515,6 +549,22 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
             The stdout should include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not build dev docker image'
+            install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; return ${E_INSTALL_DEV_TOOLS_IMAGE}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_DEV_TOOLS_IMAGE}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
         End
 
@@ -527,6 +577,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
             The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
         End
 

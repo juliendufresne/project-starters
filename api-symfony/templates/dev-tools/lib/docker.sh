@@ -121,6 +121,101 @@ docker::app::build() {
 }
 [[ -v TEST_FLAG ]] || readonly -f docker::app::build
 
+#--------------------------------------------------
+# Function:
+#   docker::dev_tools::image_name
+#
+# Description:
+#   Resolve the dev-tools image name.  Precedence (highest first):
+#     1. DEV_IMAGE environment variable (already exported by the shell)
+#     2. DEV_IMAGE= line in <project>/ops/docker/.env.local
+#     3. DEV_IMAGE= line in <project>/ops/docker/.env
+#     4. Hard-coded default: dev-tools
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Prints the image name to stdout
+#
+# Globals:
+#   DEV_IMAGE    (read, optional)
+#   PROJECT_ROOT (read, optional — defaults to the parent of the scripts
+#                directory when not set by the caller)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   image="$(docker::dev_tools::image_name)"
+#--------------------------------------------------
+docker::dev_tools::image_name() {
+    local dev_image_name
+
+    dev_image_name="${DEV_IMAGE:-}"
+
+    if [[ -z "${dev_image_name}" ]]
+    then
+        dev_image_name="$(
+            set -a
+            # shellcheck source=/dev/null
+            [[ -f "${PROJECT_ROOT}/ops/docker/.env" ]] && source "${PROJECT_ROOT}/ops/docker/.env"
+            # shellcheck source=/dev/null
+            [[ -f "${PROJECT_ROOT}/ops/docker/.env.local" ]] && source "${PROJECT_ROOT}/ops/docker/.env.local"
+            printf '%s' "${DEV_IMAGE:-dev-tools}"
+        )"
+    fi
+
+    printf '%s' "${dev_image_name:-dev-tools}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::dev_tools::image_name
+
+#--------------------------------------------------
+# Function:
+#   docker::dev_tools::build
+#
+# Description:
+#   Build the dev-tools Docker image from ops/docker/dev-tools/Dockerfile.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   non-zero when the build fails
+#
+# Outputs:
+#   Build output goes to stdout/stderr as usual.
+#
+# Globals:
+#   PROJECT_ROOT (read, optional — defaults to the parent of the scripts
+#                directory when not set by the caller)
+#
+# Side Effects:
+#   Builds the dev-tools Docker image
+#
+# Example:
+#   docker::dev_tools::build
+#--------------------------------------------------
+docker::dev_tools::build() {
+    local dev_image_name
+    local -i exit_status
+
+    pushd "${PROJECT_ROOT}" &>/dev/null
+
+    dev_image_name="$(docker::dev_tools::image_name)"
+    exit_status=0
+    DOCKER_BUILDKIT=1 docker build -t "${dev_image_name}" -f ops/docker/dev-tools/Dockerfile . || exit_status=$?
+
+    popd &>/dev/null
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::dev_tools::build
+
 # ─── Constants / globals ──────────────────────────────────────────────────────
 
 if [[ -z "${PROJECT_ROOT:-}" ]]

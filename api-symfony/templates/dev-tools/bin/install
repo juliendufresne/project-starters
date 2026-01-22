@@ -331,6 +331,49 @@ install::docker::build_app_image() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::docker::build_app_image
 
+#--------------------------------------------------
+# Function:
+#   install::docker::build_dev_tools_image
+#
+# Description:
+#   Build the dev-tools Docker image from ops/docker/dev-tools/Dockerfile.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DEV_TOOLS_IMAGE when the image build fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Builds the dev-tools Docker image
+#
+# Example:
+#   install::docker::build_dev_tools_image
+#--------------------------------------------------
+install::docker::build_dev_tools_image() {
+    local -i exit_status
+    local output
+
+    output::print_pending 'building dev docker image'
+
+    if ! output="$(docker::dev_tools::build 2>&1)"
+    then
+        output::print_error 'building dev docker image' 'failed to build dev docker image' "${output}"
+
+        return "${E_INSTALL_DEV_TOOLS_IMAGE}"
+    fi
+
+    output::print_success 'dev docker image built'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::docker::build_dev_tools_image
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -354,6 +397,7 @@ install::docker::build_app_image() {
 #   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
 #   E_INSTALL_DOCKER_NOT_RUNNING when the Docker daemon is not running
 #   E_INSTALL_APP_IMAGE when the Docker image build fails
+#   E_INSTALL_DEV_TOOLS_IMAGE when the dev-tools image build fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -367,6 +411,7 @@ install::docker::build_app_image() {
 #   Stops the Docker containers for the project
 #   Creates and populates ops/docker/.env.local
 #   Builds the Docker image for the project
+#   Builds the dev-tools Docker image
 #
 # Example:
 #   install::main
@@ -385,6 +430,7 @@ install::main() {
 
     install::docker::check_reachability || return $?
     install::docker::build_app_image || return $?
+    install::docker::build_dev_tools_image || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
