@@ -203,6 +203,61 @@ install::configure::env_local_variable() {
 
 #--------------------------------------------------
 # Function:
+#   install::configure::domain <domain>
+#
+# Description:
+#   Validate the domain and write DOMAIN and PROJECT_NAME to ops/docker/.env.local.
+#
+# Arguments:
+#   <domain>  The local development domain (e.g. myapp.localhost)
+#
+# Returns:
+#   0 on success
+#   E_ARGS (2) when the domain format is invalid
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Writes DOMAIN and PROJECT_NAME to ${PROJECT_ROOT}/ops/docker/.env.local
+#
+# Example:
+#   install::configure::domain 'myapp.localhost'
+#--------------------------------------------------
+install::configure::domain() {
+    local domain
+    local project_name
+
+    domain="$1"
+
+    if ! [[ "${domain}" =~ ^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$ ]]
+    then
+        output::print_error 'editing ops/docker/.env.local file' \
+            "'${domain}' is not a valid hostname: use alphanumeric, hyphens, dots only"
+
+        return "${E_ARGS}"
+    fi
+
+    if ! [[ "${domain}" =~ \.localhost$ ]]
+    then
+        output::print_error 'editing ops/docker/.env.local file' \
+            "'${domain}' is not a valid hostname: must end with .localhost"
+
+        return "${E_ARGS}"
+    fi
+
+    project_name="${domain%.localhost}"
+
+    install::configure::env_local_variable DOMAIN "${domain}" || return $?
+    install::configure::env_local_variable PROJECT_NAME "${project_name}" || return $?
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::domain
+
+#--------------------------------------------------
+# Function:
 #   install::configure::host_ids
 #
 # Description:
@@ -378,7 +433,7 @@ install::docker::build_dev_tools_image() {
 
 #--------------------------------------------------
 # Function:
-#   install::main
+#   install::main [<domain>]
 #
 # Description:
 #   Entry point of the project install script. Installs the cleanup and
@@ -388,10 +443,11 @@ install::docker::build_dev_tools_image() {
 #   verifies Docker is reachable, then builds the project Docker image.
 #
 # Arguments:
-#   N/A
+#   <domain>  (optional) Local development domain (e.g. myapp.localhost)
 #
 # Returns:
 #   0 on success
+#   E_ARGS (2) when domain validation fails
 #   E_INSTALL_DOCKER_DOWN when the running app fails to stop
 #   E_INSTALL_CUSTOMIZE_DOCKER_ENV when an environment variable is missing from ops/docker/.env
 #   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
@@ -414,9 +470,14 @@ install::docker::build_dev_tools_image() {
 #   Builds the dev-tools Docker image
 #
 # Example:
+#   install::main 'myapp.localhost'
 #   install::main
 #--------------------------------------------------
 install::main() {
+    local domain
+
+    domain="${1:-}"
+
     trap 'output::cleanup "$?"' EXIT
     trap 'install::interrupt 130 || true; exit 130' SIGINT
     trap 'install::interrupt 143 || true; exit 143' SIGTERM
@@ -424,6 +485,12 @@ install::main() {
     output::print_stage '⚙️' 'Configuring project'
 
     install::configure::stop_app || return $?
+
+    if [[ -n "${domain}" ]]
+    then
+        install::configure::domain "${domain}" || return $?
+    fi
+
     install::configure::host_ids || return $?
 
     output::print_stage '🐳' 'Building Docker images'

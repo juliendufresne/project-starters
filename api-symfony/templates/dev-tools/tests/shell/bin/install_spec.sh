@@ -340,6 +340,67 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::configure::domain
+    # ==========================================================================
+    Describe 'install::configure::domain'
+
+        It 'fails when domain is malformed'
+            When call install::configure::domain 'example.com/api'
+            The status should equal 2
+            The stdout should include 'editing ops/docker/.env.local file'
+            The stdout should include "'example.com/api' is not a valid hostname: use alphanumeric, hyphens, dots only"
+            The stderr should be blank
+        End
+
+        It 'fails when domain does not end with .localhost'
+            When call install::configure::domain 'example.com'
+            The status should equal 2
+            The stdout should include 'editing ops/docker/.env.local file'
+            The stdout should include "'example.com' is not a valid hostname: must end with .localhost"
+            The stderr should be blank
+        End
+
+        It 'configures DOMAIN and PROJECT_NAME from the provided domain'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+            }
+
+            When call install::configure::domain 'another-example.localhost'
+            The status should be success
+            The stdout should include 'configure DOMAIN=another-example.localhost'
+            The stdout should include 'configure PROJECT_NAME=another-example'
+            The stderr should be blank
+        End
+
+        It 'fails when DOMAIN configuration fails'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+                [[ "$1" != 'DOMAIN' ]] || return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            }
+
+            When call install::configure::domain 'another-example.localhost'
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configure DOMAIN=another-example.localhost'
+            The stdout should not include 'configure PROJECT_NAME=another-example'
+            The stderr should be blank
+        End
+
+        It 'fails when PROJECT_NAME configuration fails'
+            install::configure::env_local_variable() {
+                printf 'configure %s=%s\n' "$1" "$2"
+                [[ "$1" != 'PROJECT_NAME' ]] || return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            }
+
+            When call install::configure::domain 'another-example.localhost'
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configure DOMAIN=another-example.localhost'
+            The stdout should include 'configure PROJECT_NAME=another-example'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::configure::host_ids
     # ==========================================================================
     Describe 'install::configure::host_ids'
@@ -488,6 +549,7 @@ Describe 'dev-tools/bin/install'
     Describe 'install::main'
 
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
+        install::configure::domain() { printf 'install::configure::domain called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
         install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
         install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
@@ -500,6 +562,22 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DOCKER_DOWN}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stderr should be blank
+        End
+
+        It 'fails when a wrong domain is provided'
+            install::configure::domain() { printf 'install::configure::domain called\n'; return ${E_ARGS}; }
+
+            When call install::main 'example.com/api'
+            The status should equal ${E_ARGS}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::domain called'
             The stdout should not include 'install::configure::host_ids called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'

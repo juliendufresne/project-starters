@@ -22,8 +22,8 @@ log_c = printf "$(_D)  $$ %s$(_R) $(_C)%s$(_R)\n" "$(1)" "$(2)"
 ##@ ── Project setup ───────────────────────────────────────────────────────────
 
 .PHONY: install
-install: ## Set up the project (run once after cloning)
-	@dev-tools/bin/install
+install: ## Set up the project (run once after cloning). Custom domain: make install domain=myapp.localhost
+	@dev-tools/bin/install $(domain)
 
 .PHONY: clean
 clean: down ## Remove all generated files
