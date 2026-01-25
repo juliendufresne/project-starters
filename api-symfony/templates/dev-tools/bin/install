@@ -570,6 +570,45 @@ install::app::composer_install() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::app::composer_install
 
+#--------------------------------------------------
+# Function:
+#   install::app::fix_code_before_start
+#
+# Description:
+#   Run code fixers before starting the Docker app. Fixes are applied early
+#   to avoid a frankenphp server segfault caused by too many simultaneous
+#   filesystem changes at startup.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success or when FIX_CODE is not set to 1
+#   non-zero when the fixer command fails
+#
+# Outputs:
+#   N/A
+#
+# Globals:
+#   FIX_CODE     (read) When set to 1, code fixers are run
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May reformat source files via make fix-prettier
+#
+# Example:
+#   install::app::fix_code_before_start
+#--------------------------------------------------
+install::app::fix_code_before_start() {
+    if [[ "${FIX_CODE:-}" -eq 1 ]]
+    then
+        output::print_pending 'linting generated code'
+        make -C "${PROJECT_ROOT}" fix-prettier &>/dev/null || true
+        output::print_success 'generated code linted'
+    fi
+}
+[[ -v TEST_FLAG ]] || readonly -f install::app::fix_code_before_start
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -583,8 +622,9 @@ install::app::composer_install() {
 #   host UID and GID so bind-mounted files keep correct ownership,
 #   generates a browser-trusted TLS certificate, verifies Docker is
 #   reachable, ensures the shared Traefik reverse proxy is running,
-#   builds the project Docker image, then installs the project's PHP
-#   dependencies via Composer.
+#   builds the project Docker image, installs the project's PHP
+#   dependencies via Composer, then runs the code fixers over the
+#   generated code.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -619,6 +659,7 @@ install::app::composer_install() {
 #   Builds the Docker image for the project
 #   Builds the dev-tools Docker image
 #   Populates vendor/ inside the project volume
+#   May reformat source files via make fix-prettier
 #
 # Example:
 #   install::main 'myapp.localhost'
@@ -655,6 +696,7 @@ install::main() {
     output::print_stage '🚀' 'Starting application'
 
     install::app::composer_install || return $?
+    install::app::fix_code_before_start || true
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 

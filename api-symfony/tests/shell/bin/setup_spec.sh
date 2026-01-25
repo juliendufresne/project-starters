@@ -363,6 +363,17 @@ Describe 'bin/setup'
     # ==========================================================================
     Describe 'setup::main::project_install'
 
+        It 'invokes make install in the install directory with FIX_CODE=1'
+            make() { printf 'FIX_CODE=%s args=%s\n' "${FIX_CODE:-unset}" "$*"; }
+
+            INSTALL_DIR='/tmp/project-install-dir'
+            When call setup::main::project_install
+            The status should be success
+            The stdout should include 'FIX_CODE=1'
+            The stdout should include '-C /tmp/project-install-dir --no-print-directory install'
+            The stderr should be blank
+        End
+
         It 'propagates a non-zero exit status when make install fails'
             make() { return 42; }
 

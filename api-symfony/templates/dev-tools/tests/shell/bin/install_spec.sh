@@ -662,6 +662,50 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::app::fix_code_before_start
+    # ==========================================================================
+    Describe 'install::app::fix_code_before_start'
+
+        make() { :; }
+
+        It 'does nothing when FIX_CODE is not set'
+            When call install::app::fix_code_before_start
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'does nothing when FIX_CODE is 0'
+            FIX_CODE=0
+            When call install::app::fix_code_before_start
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'runs make fix-prettier when FIX_CODE is 1'
+            FIX_CODE=1
+            PROJECT_ROOT='/some/project'
+            When call install::app::fix_code_before_start
+            The status should be success
+            The stdout should include 'generated code linted'
+            The stderr should be blank
+        End
+
+        It 'does not fail if make returns a non-zero exit status'
+            make() { return 5; }
+
+            FIX_CODE=1
+            PROJECT_ROOT='/some/project'
+            When call install::app::fix_code_before_start
+            The status should be success
+            The stdout should include 'generated code linted'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -675,6 +719,7 @@ Describe 'dev-tools/bin/install'
         install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
         install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
         install::app::composer_install() { printf 'install::app::composer_install called\n'; }
+        install::app::fix_code_before_start() { printf 'install::app::fix_code_before_start called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -692,6 +737,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -712,6 +758,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -731,6 +778,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -750,6 +798,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -769,6 +818,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -788,6 +838,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -807,6 +858,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -826,6 +878,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::build_dev_tools_image called'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -845,6 +898,27 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::build_dev_tools_image called'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
+            The stderr should be blank
+        End
+
+        It 'does not fail when it could not fix code before start'
+            install::app::fix_code_before_start() { printf 'install::app::fix_code_before_start called\n'; return 2; }
+
+            When call install::main
+            The status should be success
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 
@@ -862,6 +936,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::build_dev_tools_image called'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
             The stderr should be blank
         End
 

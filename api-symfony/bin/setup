@@ -255,7 +255,8 @@ setup::main::interrupt() {
 #   setup::main::project_install
 #
 # Description:
-#   Runs the project's `make install` target inside INSTALL_DIR.
+#   Runs the project's `make install` target inside INSTALL_DIR with
+#   FIX_CODE=1, which forwards code-fixing into the project installer.
 #   Kept as a thin, easily-mockable wrapper.
 #
 # Arguments:
@@ -272,13 +273,14 @@ setup::main::interrupt() {
 #   INSTALL_DIR (read)
 #
 # Side Effects:
-#   Runs the full project install via make (starts Docker containers).
+#   Runs the full project install via make (starts Docker containers;
+#   runs code fixers because FIX_CODE=1).
 #
 # Example:
 #   setup::main::project_install
 #--------------------------------------------------
 setup::main::project_install() {
-    make -C "${INSTALL_DIR}" --no-print-directory install
+    FIX_CODE=1 make -C "${INSTALL_DIR}" --no-print-directory install
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main::project_install
 
