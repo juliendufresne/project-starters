@@ -220,7 +220,8 @@ symfony::bootstrap::set_php_constraint() {
 #   we want during install and after.
 #   Adds the following capabilities to scaffold/composer.json
 #     - sets config.sort-packages to true
-#     - sorts extra.symfony and extra entries
+#     - sorts extra.symfony, extra and scripts entries
+#     - adds the php-cs-fixer script
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -281,6 +282,62 @@ symfony::bootstrap::customize_composer() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::install_dev_packages <install-dir>
+#
+# Description:
+#   Install development Composer packages into the scaffold project
+#   via docker compose run. Adds the PHP-CS-Fixer coding standards
+#   fixer.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when all dev packages are installed successfully
+#   E_COMPOSER_REQUIRE_DEV when composer require fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_COMPOSER_REQUIRE_DEV (read)
+#
+# Side Effects:
+#   Modifies scaffold/composer.json and scaffold/composer.lock
+#   Installs dev packages into scaffold/vendor/
+#
+# Example:
+#   symfony::bootstrap::install_dev_packages ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::install_dev_packages() {
+    local -a command_args
+    local install_dir
+    local output
+
+    output::print_pending 'installing dev packages'
+
+    install_dir="$1"
+    command_args=()
+    command_args+=('composer' '--working-dir=/app/scaffold')
+    command_args+=('require' '--dev' '--no-interaction')
+    # packages list
+    command_args+=('friendsofphp/php-cs-fixer')
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
+    then
+        output::print_error 'installing dev packages' \
+            'unable to install packages. Check output below' \
+            "${output}"
+
+        return "${E_COMPOSER_REQUIRE_DEV}"
+    fi
+
+    output::print_success 'dev composer packages installed'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::install_dev_packages
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::remove_composer_files <install-dir>
 #
 # Description:
@@ -331,8 +388,9 @@ symfony::bootstrap::remove_composer_files() {
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
 #   Symfony skeleton, setting its PHP version constraint,
-#   customizing its composer.json and removing the placeholder
-#   composer files inside the installation directory.
+#   customizing its composer.json, installing the development
+#   packages and removing the placeholder composer files inside
+#   the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -342,12 +400,14 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_SKELETON when the Symfony skeleton install fails
 #   E_PHP_VERSION when PHP version detection or constraint config fails
 #   E_COMPOSER_CUSTOMIZATION when customization of composer.json fails
+#   E_COMPOSER_REQUIRE_DEV when dev package install fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
 #
 # Globals:
 #   E_COMPOSER_CUSTOMIZATION (read)
+#   E_COMPOSER_REQUIRE_DEV   (read)
 #   E_COMPOSER_SKELETON      (read)
 #   E_PHP_VERSION            (read)
 #
@@ -356,6 +416,7 @@ symfony::bootstrap::remove_composer_files() {
 #   installation directory
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
+#   Installs dev packages into scaffold/vendor/
 #   Removes composer.json, composer.lock and vendor/ from the
 #   installation directory
 #
@@ -379,6 +440,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::customize_composer "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::install_dev_packages "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 

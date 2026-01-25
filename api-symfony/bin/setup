@@ -316,11 +316,12 @@ setup::main::project_install() {
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #   E_PHP_VERSION when PHP version detection or constraint config failed
 #   E_COMPOSER_CUSTOMIZATION when Customization of composer.json failed
+#   E_COMPOSER_REQUIRE_DEV when Development packages installation failed
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #   E_RECONCILE_DOTENV when Reconciliation of .env file failed
 #   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed
 #   E_RECONCILE_MISSING_FILE when Missing an expected generated file
-#   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify
+#   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify/remove
 #   E_RECONCILE_CONFLICT when Wrong content for a generated file that was not expected to be generated
 #   E_PROJECT_INSTALL when Project setup script failed
 #

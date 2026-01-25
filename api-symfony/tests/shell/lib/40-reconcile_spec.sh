@@ -114,6 +114,86 @@ Describe 'lib/40-reconcile.sh'
     End
 
     # ==========================================================================
+    # reconcile::gitignore_file::remove_marked_block
+    # ==========================================================================
+    Describe 'reconcile::gitignore_file::remove_marked_block'
+
+        wrapper::reconcile::gitignore_file::remove_marked_block() {
+            local dir
+            local exit_status=0
+
+            dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+
+            cat > "${dir}/.gitignore" <<- 'GITIGNORE_EOF'
+				###> app ###
+				/coverage/
+				###< app ###
+
+				###> friendsofphp/php-cs-fixer ###
+				.php-cs-fixer.cache
+				###< friendsofphp/php-cs-fixer ###
+
+				/var/
+			GITIGNORE_EOF
+
+            reconcile::gitignore_file::remove_marked_block "${dir}/.gitignore" 'friendsofphp/php-cs-fixer' || exit_status=$?
+
+            cat "${dir}/.gitignore"
+
+            rm -rf "${dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'removes the requested marked block from a file'
+            When call wrapper::reconcile::gitignore_file::remove_marked_block
+            The status should be success
+            The stdout should include '###> app ###'
+            The stdout should include '/coverage/'
+            The stdout should include '###< app ###'
+            The stdout should include '/var/'
+            The stdout should not include '###> friendsofphp/php-cs-fixer ###'
+            The stdout should not include '.php-cs-fixer.cache'
+            The stdout should not include '###< friendsofphp/php-cs-fixer ###'
+            The stderr should be blank
+        End
+
+        It 'leaves the file unchanged when the marked block is absent'
+            wrapper::reconcile::gitignore_file::remove_marked_block() {
+                local dir
+                local exit_status=0
+
+                dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+
+                cat > "${dir}/.gitignore" <<- 'GITIGNORE_EOF'
+					###> app ###
+					/coverage/
+					###< app ###
+
+					/var/
+				GITIGNORE_EOF
+
+                reconcile::gitignore_file::remove_marked_block "${dir}/.gitignore" 'friendsofphp/php-cs-fixer' || exit_status=$?
+
+                cat "${dir}/.gitignore"
+
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::reconcile::gitignore_file::remove_marked_block
+            The status should be success
+            The stdout should include '###> app ###'
+            The stdout should include '/coverage/'
+            The stdout should include '###< app ###'
+            The stdout should include '/var/'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # reconcile::gitignore_file
     # ==========================================================================
     Describe 'reconcile::gitignore_file'
@@ -184,6 +264,10 @@ Describe 'lib/40-reconcile.sh'
 					/var/
 					/vendor/
 					###< symfony/framework-bundle ###
+
+					###> friendsofphp/php-cs-fixer ###
+					.php-cs-fixer.cache
+					###< friendsofphp/php-cs-fixer ###
 				GITIGNORE_SCAFFOLD_EOF
 
                 cat > "${install_dir}/scaffold/.gitignore.expected" <<- 'GITIGNORE_EXPECTED_EOF'
@@ -228,6 +312,88 @@ Describe 'lib/40-reconcile.sh'
             The stdout should include 'applied .gitignore'
             The stdout should include 'root .gitignore file is removed'
             The stdout should include 'scaffold .gitignore matches expected'
+            The stdout should not include '.php-cs-fixer.cache'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # reconcile::expected_files::remove_one
+    # ==========================================================================
+    Describe 'reconcile::expected_files::remove_one'
+
+        wrapper::reconcile::expected_files::remove_one() {
+            local -i exit_status
+            local scenario_filename
+            local expected_dir
+            local install_dir
+            local tested_file
+
+            tested_file="$1"
+            expected_dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+            install_dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+            mkdir -p "${install_dir}/scaffold"
+
+            scenario_filename='match-expected-version'
+            printf 'scaffold match expected version\n' > "${expected_dir}/${scenario_filename}"
+            printf 'scaffold match expected version\n' > "${install_dir}/scaffold/${scenario_filename}"
+
+            scenario_filename='missing-in-scaffold'
+            printf 'file that should have matched\n' > "${expected_dir}/${scenario_filename}"
+
+            scenario_filename='differs-from-expected'
+            printf 'file that should have matched\n' > "${expected_dir}/${scenario_filename}"
+            printf 'file that is generated\n'        > "${install_dir}/scaffold/${scenario_filename}"
+
+            reconcile::expected_files::remove_one "${install_dir}" "${expected_dir}" "${tested_file}"
+            exit_status=$?
+
+            if [[ "${exit_status}" -eq 0 && ! -f "${install_dir}/scaffold/${tested_file}" ]]
+            then
+                printf 'file has been removed\n'
+            fi
+
+            rm -rf "${expected_dir}" "${install_dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'removes the file when generated file match expected version'
+            When call wrapper::reconcile::expected_files::remove_one 'match-expected-version'
+            The status should be success
+            The stdout should equal 'file has been removed'
+            The stderr should be blank
+        End
+
+        It 'shows an helpful error message when the generated file is missing'
+            When call wrapper::reconcile::expected_files::remove_one 'missing-in-scaffold'
+            The status should equal "${E_RECONCILE_MISSING_FILE}"
+            The stdout should include "The package responsible of generating file 'missing-in-scaffold' no longer generates it."
+            The stdout should include 'Following is the known version of the previously generated file:'
+            The stdout should include 'file that should have matched'
+            The stdout should include 'This file was planned to be removed and probably created somewhere else.'
+            The stdout should include 'You need to make sure that this removal is harmless:'
+            The stdout should include '1. if we relocate the file, make sure we still need/want to use it'
+            The stdout should include '2. remove the expected generated file:'
+            The stdout should include 'Note: most tools configuration files are moved to (templates/)dev-tools. It is most likely one of those'
+            The stderr should be blank
+        End
+
+        It 'shows an helpful error message when the generated file does not match the version we know'
+            When call wrapper::reconcile::expected_files::remove_one 'differs-from-expected'
+            The status should equal "${E_RECONCILE_FILE_DIFFER}"
+            The stdout should include "The package responsible of generating file 'differs-from-expected' has changed its content."
+            The stdout should include "Following is the difference between the known version and the newly generated file:"
+            The stdout should include '--- expected-generated-version'
+            The stdout should include '+++ generated-version-found'
+            The stdout should include '-file that should have matched'
+            The stdout should include '+file that is generated'
+            The stdout should include 'This file was planned to be removed and probably created somewhere else.'
+            The stdout should include 'You need to make sure that this removal is harmless:'
+            The stdout should include '1. if we relocate the file, make sure we use the right configuration'
+            The stdout should include '2. edit the expected generated file: '
+            The stdout should include 'Note: most tools configuration files are moved to (templates/)dev-tools. It is most likely one of those'
             The stderr should be blank
         End
 
@@ -387,12 +553,22 @@ Describe 'lib/40-reconcile.sh'
     Describe 'reconcile::expected_files'
 
         reconcile::expected_files::find() { printf 'random file\n'; }
+        reconcile::expected_files::remove_one() { :; }
         reconcile::expected_files::replace_one() { :; }
 
         It 'shows a success message'
             When call reconcile::expected_files /not-used
             The status should be success
             The stdout should include 'generated files customized'
+            The stderr should be blank
+        End
+
+        It 'returns exit status from reconcile::expected_files::remove_one when it fails'
+            reconcile::expected_files::remove_one() { return 99; }
+
+            When call reconcile::expected_files /not-used
+            The status should equal 99
+            The stdout should include 'customizing generated files'
             The stderr should be blank
         End
 

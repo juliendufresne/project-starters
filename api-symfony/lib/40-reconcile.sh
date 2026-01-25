@@ -152,6 +152,50 @@ reconcile::dotenv_file() {
 
 #--------------------------------------------------
 # Function:
+#   reconcile::gitignore_file::remove_marked_block <file-path> <block-name>
+#
+# Description:
+#   Remove a named multiline block from a file. The block must start with
+#   "###> <block-name> ###" and end with "###< <block-name> ###".
+#
+# Arguments:
+#   <file-path>   Path to the file to edit
+#   <block-name>  Name of the block to remove
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   N/A
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Modifies the provided file when the block is present
+#
+# Example:
+#   reconcile::gitignore_file::remove_marked_block "/tmp/.gitignore" "doctrine/doctrine-bundle"
+#--------------------------------------------------
+reconcile::gitignore_file::remove_marked_block() {
+    local block_name
+    local file_path
+    local modified_file
+
+    file_path="$1"
+    block_name="$2"
+    modified_file="$(mktemp -t reconcile.XXXXXXXXXX)"
+
+    awk -v block_name="${block_name}" \
+        -f "${PROJECT_ROOT}/lib/remove-flex-block.awk" \
+        "${file_path}" > "${modified_file}"
+
+    mv "${modified_file}" "${file_path}"
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::gitignore_file::remove_marked_block
+
+#--------------------------------------------------
+# Function:
 #   reconcile::gitignore_file <install-dir>
 #
 # Description:
@@ -203,6 +247,8 @@ reconcile::gitignore_file() {
 
     gitignore_modified=$(mktemp -t reconcile.XXXXXXXXXX)
 
+    reconcile::gitignore_file::remove_marked_block "${install_dir}/scaffold/.gitignore" 'friendsofphp/php-cs-fixer'
+
     { cat "${install_dir}/.gitignore"; cat "${install_dir}/scaffold/.gitignore"; } > "${gitignore_modified}"
 
     mv "${gitignore_modified}" "${install_dir}/scaffold/.gitignore"
@@ -213,6 +259,93 @@ reconcile::gitignore_file() {
     output::print_success 'applied .gitignore'
 }
 [[ -v TEST_FLAG ]] || readonly -f reconcile::gitignore_file
+
+#--------------------------------------------------
+# Function:
+#   reconcile::expected_files::remove_one <install-dir> <expected-folder> <file>
+#
+# Description:
+#   Verify that a scaffold file matches our expected content, then
+#   remove it from scaffold. These files have been moved to dev-tools/
+#   so they no longer belong in the scaffold root. If the scaffold
+#   content differs from expectations, print a diff and return an error.
+#
+# Arguments:
+#   <install-dir>      The directory where the project is installed
+#   <expected-folder>  The temporary folder containing expected file versions
+#   <file>             Relative path of the file to remove from scaffold
+#
+# Returns:
+#   0 when the file is removed
+#   E_RECONCILE_FILE_DIFFER when generated file content has changed
+#   E_RECONCILE_MISSING_FILE when the file is no longer generated
+#
+# Outputs:
+#   Writes diffs and error messages to stdout
+#
+# Globals:
+#   E_RECONCILE_FILE_DIFFER (read)
+#   E_RECONCILE_MISSING_FILE (read)
+#
+# Side Effects:
+#   May remove a file from scaffold/ in the installation directory
+#
+# Example:
+#   reconcile::expected_files::remove_one "~/my-new-project" "./expected" ".php-cs-fixer.dist.php"
+#--------------------------------------------------
+reconcile::expected_files::remove_one() {
+    local expected_dir
+    local file
+    local install_dir
+
+    install_dir="$1"
+    expected_dir="$2"
+    file="$3"
+
+    if [[ ! -f "${install_dir}/scaffold/${file}" ]]
+    then
+        output::print_error 'customizing generated files' \
+            "The package responsible of generating file '${file}' no longer generates it."
+
+        printf '\n    Following is the known version of the previously generated file:\n\n'
+
+        sed 's/^/      /' "${expected_dir}/${file}"
+
+        printf '\n\n'
+        printf '    This file was planned to be removed and probably created somewhere else.\n'
+        printf '    You need to make sure that this removal is harmless:\n'
+        printf '      1. if we relocate the file, make sure we still need/want to use it\n'
+        printf '      2. remove the expected generated file: %s\n' "${expected_dir}/${file}"
+        printf '    Note: most tools configuration files are moved to (templates/)dev-tools. It is most likely one of those\n'
+
+        return "${E_RECONCILE_MISSING_FILE}"
+    fi
+
+    if ! diff -q "${expected_dir}/${file}" "${install_dir}/scaffold/${file}" &>/dev/null
+    then
+        output::print_error 'customizing generated files' \
+            "The package responsible of generating file '${file}' has changed its content."
+
+        printf '\n    Following is the difference between the known version and the newly generated file:\n\n'
+
+        # if it's a space problem, temporarily add | cat -t and remove the --color=always
+        diff -u --color=always --label expected-generated-version "${expected_dir}/${file}" --label generated-version-found "${install_dir}/scaffold/${file}" | sed 's/^/      /' || true
+
+        printf '\n\n'
+        printf '    This file was planned to be removed and probably created somewhere else.\n'
+        printf '    You need to make sure that this removal is harmless:\n'
+        printf '      1. if we relocate the file, make sure we use the right configuration\n'
+        printf '      2. edit the expected generated file: %s\n' "${expected_dir}/${file}"
+        printf '    Note: most tools configuration files are moved to (templates/)dev-tools. It is most likely one of those\n'
+
+        return "${E_RECONCILE_FILE_DIFFER}"
+    fi
+
+    rm "${install_dir}/scaffold/${file}"
+
+    return 0
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::expected_files::remove_one
 
 #--------------------------------------------------
 # Function:
@@ -350,8 +483,8 @@ reconcile::expected_files::replace_one() {
 #   reconcile::expected_files <install-dir>
 #
 # Description:
-#   Process all expected file operations: replace generated files
-#   with our custom versions.
+#   Process all expected file operations: remove files that are no
+#   longer needed and replace generated files with our custom versions.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -370,6 +503,7 @@ reconcile::expected_files::replace_one() {
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
+#   Removes files from scaffold/ that are planned to be deleted
 #   Replaces files in scaffold/ with project template versions
 #
 # Example:
@@ -382,6 +516,11 @@ reconcile::expected_files() {
     install_dir="$1"
     expected_dir="${PROJECT_ROOT}/expected"
     output::print_pending 'customizing generated files'
+
+    while IFS= read -r relpath
+    do
+        reconcile::expected_files::remove_one "${install_dir}" "${expected_dir}/to-remove" "${relpath}" || return $?
+    done < <(reconcile::expected_files::find "${expected_dir}/to-remove" || true)
 
     while IFS= read -r relpath
     do

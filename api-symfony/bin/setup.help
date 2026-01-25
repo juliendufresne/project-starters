@@ -28,13 +28,14 @@ Bootstrap a new Symfony project from the starter template.
   {RED}12{RESET}  Symfony skeleton install failed
   {RED}13{RESET}  PHP version detection or constraint config failed
   {RED}14{RESET}  Customization of composer.json failed
-  {RED}15{RESET}  Removing some useless scaffold files and directories fail
-  {RED}16{RESET}  Reconciliation of .env file failed
-  {RED}17{RESET}  Reconciliation of .gitignore file failed
-  {RED}18{RESET}  Missing an expected generated file
-  {RED}19{RESET}  Wrong content for a generated file that we want to modify
-  {RED}20{RESET}  Wrong content for a generated file that was not expected to be generated
-  {RED}21{RESET}  Project setup script failed
+  {RED}15{RESET}  Development packages installation failed
+  {RED}16{RESET}  Removing some useless scaffold files and directories fail
+  {RED}17{RESET}  Reconciliation of .env file failed
+  {RED}18{RESET}  Reconciliation of .gitignore file failed
+  {RED}19{RESET}  Missing an expected generated file
+  {RED}20{RESET}  Wrong content for a generated file that we want to modify/remove
+  {RED}21{RESET}  Wrong content for a generated file that was not expected to be generated
+  {RED}22{RESET}  Project setup script failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

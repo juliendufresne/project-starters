@@ -125,12 +125,30 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 	@mkdir -p $(dir $@)
 	@touch $@
 
+##@ ── Quality gates ───────────────────────────────────────────────────────────
+
+.PHONY: lint
+lint: lint-php lint-prettier lint-shell ## Run all linters
+
+.PHONY: fix
+fix: fix-php fix-prettier ## Run all auto-fixers
+
 ##@ ── Linters & analysis ──────────────────────────────────────────────────────
 
 # Not .PHONY — Make uses this file's timestamp to skip cache:clear when already fresh
 var/cache/test/App_KernelTestDebugContainer.xml:
 	@$(call log_c, $(COMPOSE_RUN_APP),bin/console cache:clear -e test)
 	@$(COMPOSE_RUN_APP) bin/console cache:clear -e test
+
+.PHONY: lint-php
+lint-php: vendor/autoload.php var/cache/test/App_KernelTestDebugContainer.xml ## Check code style with PHP-CS-Fixer (dry-run, no changes written)
+	@$(call log_c, $(COMPOSE_RUN_APP),composer lint-php)
+	@$(COMPOSE_RUN_APP) composer lint-php
+
+.PHONY: fix-php
+fix-php: vendor/autoload.php ## Fix code style with PHP-CS-Fixer (writes changes in place)
+	@$(call log_c, $(COMPOSE_RUN_APP),composer fix-php)
+	@$(COMPOSE_RUN_APP) composer fix-php
 
 .PHONY: lint-prettier
 lint-prettier: tools-ensure ## Check formatting with Prettier (YAML, JS)

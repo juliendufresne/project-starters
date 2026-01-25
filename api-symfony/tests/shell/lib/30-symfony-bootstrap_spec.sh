@@ -336,6 +336,9 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					            "cache:clear": "symfony-cmd",
 					            "assets:install %PUBLIC_DIR%": "symfony-cmd"
 					        },
+					        "fix-php": "@php-cs-fixer fix",
+					        "lint-php": "@php-cs-fixer check --diff --verbose",
+					        "php-cs-fixer": "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php",
 					        "post-install-cmd": [
 					            "@auto-scripts"
 					        ],
@@ -392,6 +395,33 @@ Describe 'lib/30-symfony-bootstrap.sh'
             The status should be success
             The stdout should include 'matches expected'
             The stdout should include 'composer.json customized'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # symfony::bootstrap::install_dev_packages
+    # ==========================================================================
+    Describe 'symfony::bootstrap::install_dev_packages'
+
+        It 'shows a successful message when composer create project succeed'
+            symfony::bootstrap::docker_compose_run() { :; }
+
+            When call symfony::bootstrap::install_dev_packages /tmp
+            The status should be success
+            The stdout should include 'dev composer packages installed'
+            The stderr should be blank
+        End
+
+        It 'fails when symfony::bootstrap::docker_compose_run fails'
+            symfony::bootstrap::docker_compose_run() { printf 'error message\n'; return 1; }
+
+            When call symfony::bootstrap::install_dev_packages /tmp
+            The status should equal "${E_COMPOSER_REQUIRE_DEV}"
+            The stdout should include 'installing dev packages'
+            The stdout should include 'unable to install packages. Check output below'
+            The stdout should include 'error message'
             The stderr should be blank
         End
 
@@ -462,6 +492,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::create_project() { :; }
         symfony::bootstrap::set_php_constraint() { :; }
         symfony::bootstrap::customize_composer() { :; }
+        symfony::bootstrap::install_dev_packages() { :; }
         symfony::bootstrap::remove_composer_files() { :; }
 
         It 'succeeds when every underlying functions succeed'
@@ -494,6 +525,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_COMPOSER_CUSTOMIZATION}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::install_dev_packages error code when it fails'
+            symfony::bootstrap::install_dev_packages() { return "${E_COMPOSER_REQUIRE_DEV}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_COMPOSER_REQUIRE_DEV}"
             The stdout should be blank
             The stderr should be blank
         End

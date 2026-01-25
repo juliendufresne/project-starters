@@ -603,7 +603,7 @@ install::app::fix_code_before_start() {
     if [[ "${FIX_CODE:-}" -eq 1 ]]
     then
         output::print_pending 'linting generated code'
-        make -C "${PROJECT_ROOT}" fix-prettier &>/dev/null || true
+        make -C "${PROJECT_ROOT}" fix-php fix-prettier &>/dev/null || true
         output::print_success 'generated code linted'
     fi
 }

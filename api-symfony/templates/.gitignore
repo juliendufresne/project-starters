@@ -7,3 +7,7 @@
 /dev-tools/.shellspec-local
 
 ###< app/app ###
+
+###> friendsofphp/php-cs-fixer ###
+/dev-tools/.php-cs-fixer.php
+###< friendsofphp/php-cs-fixer ###
