@@ -7,6 +7,8 @@ _TTY := $(shell [ -t 0 ] && printf -- '-t')
 _DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
 
 COMPOSE_WITH_ENV_FILES := docker compose --env-file ops/docker/.env$(if $(wildcard ops/docker/.env.local), --env-file ops/docker/.env.local,) -f ops/docker/compose.yaml
+COMPOSE_RUN            := $(COMPOSE_WITH_ENV_FILES) run --rm --no-deps
+COMPOSE_RUN_APP        := $(COMPOSE_RUN) app
 
 comma := ,
 
@@ -125,6 +127,11 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 
 ##@ ── Linters & analysis ──────────────────────────────────────────────────────
 
+# Not .PHONY — Make uses this file's timestamp to skip cache:clear when already fresh
+var/cache/test/App_KernelTestDebugContainer.xml:
+	@$(call log_c, $(COMPOSE_RUN_APP),bin/console cache:clear -e test)
+	@$(COMPOSE_RUN_APP) bin/console cache:clear -e test
+
 .PHONY: lint-prettier
 lint-prettier: tools-ensure ## Check formatting with Prettier (YAML, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
@@ -182,6 +189,33 @@ coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/b
 	@rm -rf var/coverage/shell && mkdir -p var/coverage/shell
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && shellspec --kcov tests/shell)
 	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec --kcov tests/shell'
+
+##@ ── App commands ────────────────────────────────────────────────────────────
+
+.PHONY: composer-install
+composer-install: ## Install PHP dependencies inside the app container
+	@$(call log_c, $(COMPOSE_RUN_APP),composer install)
+	@$(COMPOSE_RUN_APP) composer install
+
+.PHONY: composer-update
+composer-update: ## Update PHP dependencies inside the app container
+	@$(call log_c, $(COMPOSE_RUN_APP),composer update)
+	@$(COMPOSE_RUN_APP) composer update
+
+# Not .PHONY — Make uses these files' timestamps to skip composer install when up to date
+composer.lock: composer.json
+	@$(MAKE) --no-print-directory composer-update
+	@# ensure the file is newer than composer.json even if the file hasn't changed.
+	@# Note: even if composer says it write the file, the filesystem might see no
+	@# changes and decides to not change the modify time of the file
+	@touch composer.lock
+
+vendor/autoload.php: composer.lock
+	@$(MAKE) --no-print-directory composer-install
+	@# ensure the file is newer than composer.lock even if the file hasn't changed.
+	@# Note: even if composer says it write the file, the filesystem might see no
+	@# changes and decides to not change the modify time of the file
+	@touch vendor/autoload.php
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 

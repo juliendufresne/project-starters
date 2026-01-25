@@ -526,6 +526,50 @@ install::docker::build_dev_tools_image() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::docker::build_dev_tools_image
 
+# ─── App startup ──────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   install::app::composer_install
+#
+# Description:
+#   Install PHP dependencies via composer inside a one-off app container.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_COMPOSER when composer install fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Populates vendor/ inside the project volume
+#
+# Example:
+#   install::app::composer_install
+#--------------------------------------------------
+install::app::composer_install() {
+    local output
+
+    output::print_pending 'installing composer packages'
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory composer-install 2>&1)"
+    then
+        output::print_error 'installing composer packages' 'composer install failed' "${output}"
+
+        return "${E_INSTALL_COMPOSER}"
+    fi
+
+    output::print_success 'composer packages installed'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::app::composer_install
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -538,8 +582,9 @@ install::docker::build_dev_tools_image() {
 #   install proceeds from a clean, deterministic state, configures the
 #   host UID and GID so bind-mounted files keep correct ownership,
 #   generates a browser-trusted TLS certificate, verifies Docker is
-#   reachable, ensures the shared Traefik reverse proxy is running, then
-#   builds the project Docker image.
+#   reachable, ensures the shared Traefik reverse proxy is running,
+#   builds the project Docker image, then installs the project's PHP
+#   dependencies via Composer.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -556,6 +601,7 @@ install::docker::build_dev_tools_image() {
 #   E_INSTALL_TRAEFIK_START when Traefik fails to start
 #   E_INSTALL_APP_IMAGE when the Docker image build fails
 #   E_INSTALL_DEV_TOOLS_IMAGE when the dev-tools image build fails
+#   E_INSTALL_COMPOSER when composer install fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -572,6 +618,7 @@ install::docker::build_dev_tools_image() {
 #   May start the Traefik Docker container
 #   Builds the Docker image for the project
 #   Builds the dev-tools Docker image
+#   Populates vendor/ inside the project volume
 #
 # Example:
 #   install::main 'myapp.localhost'
@@ -604,6 +651,10 @@ install::main() {
     install::docker::traefik || return $?
     install::docker::build_app_image || return $?
     install::docker::build_dev_tools_image || return $?
+
+    output::print_stage '🚀' 'Starting application'
+
+    install::app::composer_install || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 

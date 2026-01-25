@@ -623,6 +623,45 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::app::composer_install
+    # ==========================================================================
+    Describe 'install::app::composer_install'
+
+        It 'fails when make composer-install fails'
+            make() { printf 'composer output\n'; printf 'composer stderr\n' >&2; return 2; }
+
+            When call install::app::composer_install
+            The status should equal ${E_INSTALL_COMPOSER}
+            The stdout should include 'installing composer packages'
+            The stdout should include 'composer install failed'
+            The stdout should include 'composer output'
+            The stdout should include 'composer stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds when make composer-install succeeds'
+            make() { printf 'composer output\n'; printf 'composer stderr\n' >&2; }
+
+            When call install::app::composer_install
+            The status should be success
+            The stdout should include 'composer packages installed'
+            The stdout should not include 'composer output'
+            The stdout should not include 'composer stderr'
+            The stderr should be blank
+        End
+
+        It 'passes composer-install target to make'
+            make() { printf '%s\n' "$@"; return 1; }
+
+            When call install::app::composer_install
+            The status should equal ${E_INSTALL_COMPOSER}
+            The stdout should include 'composer-install'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -635,6 +674,7 @@ Describe 'dev-tools/bin/install'
         install::docker::traefik() { printf 'install::docker::traefik called\n'; }
         install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
         install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
+        install::app::composer_install() { printf 'install::app::composer_install called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -650,6 +690,8 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -668,6 +710,8 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -685,6 +729,8 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -702,6 +748,8 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -719,6 +767,8 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -736,6 +786,8 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -753,6 +805,8 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -770,6 +824,27 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not install composer packages'
+            install::app::composer_install() { printf 'install::app::composer_install called\n'; return ${E_INSTALL_COMPOSER}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_COMPOSER}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
             The stderr should be blank
         End
 
@@ -785,6 +860,8 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
             The stderr should be blank
         End
 
