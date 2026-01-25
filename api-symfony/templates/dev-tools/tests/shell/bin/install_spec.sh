@@ -706,6 +706,36 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::app::launch
+    # ==========================================================================
+    Describe 'install::app::launch'
+
+        It 'fails when make up fails'
+            make() { printf 'output 3\n'; printf 'stderr 3 should be in output' >&2; return 2; }
+
+            When call install::app::launch
+            The status should equal ${E_INSTALL_LAUNCH}
+            The stdout should include 'starting docker app'
+            The stdout should include 'failed to start docker app'
+            The stdout should include 'output 3'
+            The stdout should include 'stderr 3 should be in output'
+            The stderr should be blank
+        End
+
+        It 'succeeds when make up succeeds'
+            make() { printf 'output 3\n'; printf 'stderr 3 should be in output' >&2; }
+
+            When call install::app::launch
+            The status should be success
+            The stdout should include 'docker app started'
+            The stdout should not include 'output 3'
+            The stdout should not include 'stderr 3 should be in output'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -720,6 +750,7 @@ Describe 'dev-tools/bin/install'
         install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
         install::app::composer_install() { printf 'install::app::composer_install called\n'; }
         install::app::fix_code_before_start() { printf 'install::app::fix_code_before_start called\n'; }
+        install::app::launch() { printf 'install::app::launch called\n'; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -738,6 +769,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -759,6 +791,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -779,6 +812,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -799,6 +833,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -819,6 +854,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -839,6 +875,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -859,6 +896,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -879,6 +917,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -899,6 +938,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -919,6 +959,28 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::launch called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not start the docker app'
+            install::app::launch() { printf 'install::app::launch called\n'; return ${E_INSTALL_LAUNCH}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_LAUNCH}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -937,6 +999,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::launch called'
             The stderr should be blank
         End
 

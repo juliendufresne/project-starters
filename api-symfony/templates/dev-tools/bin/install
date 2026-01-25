@@ -609,6 +609,49 @@ install::app::fix_code_before_start() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::app::fix_code_before_start
 
+#--------------------------------------------------
+# Function:
+#   install::app::launch
+#
+# Description:
+#   Start the project Docker containers using docker compose up -d.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_LAUNCH when the containers fail to start
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Starts the Docker containers for the project
+#
+# Example:
+#   install::app::launch
+#--------------------------------------------------
+install::app::launch() {
+    local -i exit_status
+    local output
+
+    output::print_pending 'starting docker app'
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory up 2>&1)"
+    then
+        output::print_error 'starting docker app' 'failed to start docker app' "${output}"
+
+        return "${E_INSTALL_LAUNCH}"
+    fi
+
+    output::print_success 'docker app started'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::app::launch
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -623,8 +666,8 @@ install::app::fix_code_before_start() {
 #   generates a browser-trusted TLS certificate, verifies Docker is
 #   reachable, ensures the shared Traefik reverse proxy is running,
 #   builds the project Docker image, installs the project's PHP
-#   dependencies via Composer, then runs the code fixers over the
-#   generated code.
+#   dependencies via Composer, runs the code fixers over the
+#   generated code, then starts the project's Docker containers.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -642,6 +685,7 @@ install::app::fix_code_before_start() {
 #   E_INSTALL_APP_IMAGE when the Docker image build fails
 #   E_INSTALL_DEV_TOOLS_IMAGE when the dev-tools image build fails
 #   E_INSTALL_COMPOSER when composer install fails
+#   E_INSTALL_LAUNCH when the app containers fail to start
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -660,6 +704,7 @@ install::app::fix_code_before_start() {
 #   Builds the dev-tools Docker image
 #   Populates vendor/ inside the project volume
 #   May reformat source files via make fix-prettier
+#   Starts the Docker containers for the project
 #
 # Example:
 #   install::main 'myapp.localhost'
@@ -697,6 +742,7 @@ install::main() {
 
     install::app::composer_install || return $?
     install::app::fix_code_before_start || true
+    install::app::launch || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
