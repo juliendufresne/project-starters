@@ -295,6 +295,46 @@ install::configure::host_ids() {
 
 #--------------------------------------------------
 # Function:
+#   install::configure::generate_tls_cert
+#
+# Description:
+#   Generate a TLS certificate by running the cert helper script.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_CERT when cert generation fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Generates TLS certificate files on disk
+#
+# Example:
+#   install::configure::generate_tls_cert
+#--------------------------------------------------
+install::configure::generate_tls_cert() {
+    local output
+
+    if ! output="$(make -C "${PROJECT_ROOT}" cert 2>&1)"
+    then
+        output::print_error 'TLS certificate generation' 'generation failed: see below for more information' "${output}"
+
+        return "${E_INSTALL_CERT}"
+    fi
+
+    output::print_success 'TLS certificate generated'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::generate_tls_cert
+
+#--------------------------------------------------
+# Function:
 #   install::docker::check_reachability
 #
 # Description:
@@ -342,6 +382,63 @@ install::docker::check_reachability() {
     output::print_success 'docker is installed and running'
 }
 [[ -v TEST_FLAG ]] || readonly -f install::docker::check_reachability
+
+#--------------------------------------------------
+# Function:
+#   install::docker::traefik
+#
+# Description:
+#   Ensure the Traefik container is running. If it is not already
+#   running, start it via docker compose.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when Traefik is running
+#   E_INSTALL_TRAEFIK_CHECK when the running state cannot be determined
+#   E_INSTALL_TRAEFIK_START when Traefik fails to start
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May start the Traefik Docker container
+#
+# Example:
+#   install::docker::traefik
+#--------------------------------------------------
+install::docker::traefik() {
+    local -i exit_status
+    local output
+
+    output::print_pending 'starting traefik container'
+
+    if ! output="$(docker::traefik::running_id 2>&1)"
+    then
+        output::print_error 'fail to start traefik container' 'check docker is running' "${output}"
+
+        return "${E_INSTALL_TRAEFIK_CHECK}"
+    fi
+
+    if [[ -z "${output}" ]]
+    then
+        output="$(docker::traefik::start 2>&1)"
+        exit_status=$?
+        if [[ "${exit_status}" -ne 0 ]]
+        then
+            output::print_error 'fail to start traefik container' 'check error output for more details' "${output}"
+
+            return "${E_INSTALL_TRAEFIK_START}"
+        fi
+    fi
+
+    output::print_success 'traefik container is running'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::docker::traefik
 
 #--------------------------------------------------
 # Function:
@@ -440,7 +537,9 @@ install::docker::build_dev_tools_image() {
 #   signal traps, brings down any running Docker Compose stack so the
 #   install proceeds from a clean, deterministic state, configures the
 #   host UID and GID so bind-mounted files keep correct ownership,
-#   verifies Docker is reachable, then builds the project Docker image.
+#   generates a browser-trusted TLS certificate, verifies Docker is
+#   reachable, ensures the shared Traefik reverse proxy is running, then
+#   builds the project Docker image.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -450,8 +549,11 @@ install::docker::build_dev_tools_image() {
 #   E_ARGS (2) when domain validation fails
 #   E_INSTALL_DOCKER_DOWN when the running app fails to stop
 #   E_INSTALL_CUSTOMIZE_DOCKER_ENV when an environment variable is missing from ops/docker/.env
+#   E_INSTALL_CERT when TLS certificate generation fails
 #   E_INSTALL_DOCKER_NOT_INSTALLED when Docker is not installed
 #   E_INSTALL_DOCKER_NOT_RUNNING when the Docker daemon is not running
+#   E_INSTALL_TRAEFIK_CHECK when the Traefik running state cannot be determined
+#   E_INSTALL_TRAEFIK_START when Traefik fails to start
 #   E_INSTALL_APP_IMAGE when the Docker image build fails
 #   E_INSTALL_DEV_TOOLS_IMAGE when the dev-tools image build fails
 #
@@ -466,6 +568,8 @@ install::docker::build_dev_tools_image() {
 #   Runs output::cleanup on exit
 #   Stops the Docker containers for the project
 #   Creates and populates ops/docker/.env.local
+#   Generates TLS certificate files
+#   May start the Traefik Docker container
 #   Builds the Docker image for the project
 #   Builds the dev-tools Docker image
 #
@@ -492,10 +596,12 @@ install::main() {
     fi
 
     install::configure::host_ids || return $?
+    install::configure::generate_tls_cert || return $?
 
     output::print_stage '🐳' 'Building Docker images'
 
     install::docker::check_reachability || return $?
+    install::docker::traefik || return $?
     install::docker::build_app_image || return $?
     install::docker::build_dev_tools_image || return $?
 }

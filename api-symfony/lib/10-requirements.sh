@@ -47,6 +47,52 @@ requirements::jq() {
 
 #--------------------------------------------------
 # Function:
+#   requirements::mkcert [<show-success>]
+#
+# Description:
+#   Ensure mkcert tool is installed on the host
+#
+# Arguments:
+#   <show-success>  When 0 (default), display success message; when non-zero, skip it
+#
+# Returns:
+#   0 when requirement is met
+#   1 when mkcert is not installed
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   requirements::mkcert
+#   requirements::mkcert 1 # to skip success message
+#--------------------------------------------------
+requirements::mkcert() {
+    local show_success
+
+    show_success="${1:-0}"
+
+    if ! command -v mkcert &>/dev/null
+    then
+        output::print_error 'mkcert is not installed or not accessible' 'install mkcert: https://github.com/FiloSottile/mkcert#installation'
+
+        return 1
+    fi
+
+    if [[ "${show_success}" -eq 0 ]]
+    then
+        output::print_success 'mkcert is installed and accessible'
+    fi
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::mkcert
+
+#--------------------------------------------------
+# Function:
 #   requirements::docker_is_installed [<show-success>]
 #
 # Description:
@@ -271,6 +317,7 @@ requirements::main() {
     exit_status=0
 
     requirements::jq || exit_status=$?
+    requirements::mkcert "${exit_status}" || exit_status=$?
     requirements::docker_is_installed "${exit_status}" || exit_status=$?
 
     if [[ "${exit_status}" -ne 0 ]]

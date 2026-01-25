@@ -310,6 +310,7 @@ setup::main::project_install() {
 #   E_TEMPLATES_NOT_IMPORTED when Template copy failed
 #   E_DOCKERFILE when Dockerfile customization failed
 #   E_GIT_INIT when Command git init failed
+#   E_TRAEFIK when Traefik failed to start
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #   E_PHP_VERSION when PHP version detection or constraint config failed
 #   E_COMPOSER_CUSTOMIZATION when Customization of composer.json failed

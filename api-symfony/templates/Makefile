@@ -33,7 +33,11 @@ clean: down ## Remove all generated files
 ##@ ── Containers ──────────────────────────────────────────────────────────────
 
 .PHONY: up
-up: ## Build image if needed, start app development server
+up: ## Build image if needed, start Traefik (if needed) and app development server
+	@if [ -z "$$(docker ps --filter name=^traefik$$ --filter status=running -q)" ]; then \
+		printf 'Starting Traefik…\n'; \
+		docker compose -f ops/docker/traefik/compose.yaml up -d; \
+	fi
 	@$(call log, $(COMPOSE_WITH_ENV_FILES) up -d)
 	@$(COMPOSE_WITH_ENV_FILES) up -d
 
@@ -67,7 +71,7 @@ $(UP_ENSURE_STAMP): $(UP_ENSURE_DEPS)
 	@touch $@
 
 .PHONY: down
-down: ## Stop and remove app containers
+down: ## Stop and remove app containers (Traefik continues running)
 	@$(call log, $(COMPOSE_WITH_ENV_FILES) down -v)
 	@$(COMPOSE_WITH_ENV_FILES) down -v
 
@@ -78,6 +82,11 @@ restart: down composer-install up ## Rebuild image, reinstall packages, and recr
 logs: up-ensure ## Stream app container logs
 	@$(call log, $(COMPOSE_WITH_ENV_FILES) logs -f app)
 	@$(COMPOSE_WITH_ENV_FILES) logs -f app
+
+.PHONY: cert
+cert: ## Generate browser-trusted HTTPS certificate
+	@$(call log, dev-tools/bin/cert-generate)
+	@dev-tools/bin/cert-generate
 
 .PHONY: build
 build: ## Build the Docker image

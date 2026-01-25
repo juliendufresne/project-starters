@@ -198,4 +198,66 @@ Describe 'dev-tools/lib/docker.sh'
 
     End
 
+    # ==========================================================================
+    # docker::traefik::running_id
+    # ==========================================================================
+    Describe 'docker::traefik::running_id'
+
+        It 'returns the container ID when traefik is running'
+            docker() { printf 'abc123\n'; }
+
+            When call docker::traefik::running_id
+            The status should be success
+            The stdout should equal 'abc123'
+            The stderr should be blank
+        End
+
+        It 'returns empty output when traefik is not running'
+            docker() { :; }
+
+            When call docker::traefik::running_id
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'propagates docker failure'
+            docker() { return 1; }
+
+            When call docker::traefik::running_id
+            The status should equal 1
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # docker::traefik::start
+    # ==========================================================================
+    Describe 'docker::traefik::start'
+
+        It 'calls docker compose up -d for the traefik compose file'
+            docker() { printf '%s\n' "$*"; }
+
+            When call docker::traefik::start
+            The status should be success
+            The stdout should include 'compose'
+            The stdout should include 'ops/docker/traefik/compose.yaml'
+            The stdout should include 'up'
+            The stdout should include '-d'
+            The stderr should be blank
+        End
+
+        It 'propagates docker compose failure'
+            docker() { return 2; }
+
+            When call docker::traefik::start
+            The status should equal 2
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
 End

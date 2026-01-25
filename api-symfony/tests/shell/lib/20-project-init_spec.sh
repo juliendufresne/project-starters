@@ -328,6 +328,60 @@ Describe 'lib/20-project-init.sh'
     End
 
     # ==========================================================================
+    # project::init::ensure_traefik_up
+    # ==========================================================================
+    Describe 'project::init::ensure_traefik_up'
+
+        It 'succeeds without starting a new container when Traefik is already running'
+            docker() { [[ "$1" != 'ps' ]] || printf 'abc123\n'; }
+
+            When call project::init::ensure_traefik_up /tmp/not-used
+            The status should be success
+            The stdout should include 'traefik container is running'
+            The stderr should be blank
+        End
+
+        It 'succeeds when Traefik is not running and compose starts it successfully'
+            docker() { :; }
+
+            When call project::init::ensure_traefik_up /tmp/not-used
+            The status should be success
+            The stdout should include 'traefik container is running'
+            The stderr should be blank
+        End
+
+        It 'returns E_TRAEFIK when checking traefik container fails'
+            docker() { printf 'extra output shown\n'; return 1; }
+
+            When call project::init::ensure_traefik_up /tmp/not-used
+            The status should equal "${E_TRAEFIK}"
+            The stdout should include 'fail to start traefik container'
+            The stdout should include 'check docker is running'
+            The stdout should include 'extra output shown'
+            The stderr should be blank
+        End
+
+        It 'returns E_TRAEFIK when traefik fails to start'
+            docker() {
+                if [[ "$1" == 'ps' ]]
+                then
+                    return 0
+                fi
+                printf 'extra output shown\n'
+                return 1
+            }
+
+            When call project::init::ensure_traefik_up /tmp/not-used
+            The status should equal "${E_TRAEFIK}"
+            The stdout should include 'fail to start traefik container'
+            The stdout should include 'check error output for more details'
+            The stdout should include 'extra output shown'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # project::init::main
     # ==========================================================================
     Describe 'project::init::main'
@@ -340,6 +394,7 @@ Describe 'lib/20-project-init.sh'
         project::init::update_dockerfile() { :; }
         project::init::create_composer_files() { :; }
         project::init::init_git() { :; }
+        project::init::ensure_traefik_up() { :; }
 
         It 'succeeds when all subfunctions succeed'
             When call project::init::main /tmp-not-used 'app.localhost'
@@ -395,6 +450,15 @@ Describe 'lib/20-project-init.sh'
 
         It 'fails when it cannot initialize git repository'
             project::init::init_git() { printf 'output\n'; printf 'error\n' >&2; return 99; }
+
+            When call project::init::main /tmp-not-used 'app.localhost'
+            The status should equal 99
+            The stdout should equal 'output'
+            The stderr should equal 'error'
+        End
+
+        It 'fails when it cannot start traefik'
+            project::init::ensure_traefik_up() { printf 'output\n'; printf 'error\n' >&2; return 99; }
 
             When call project::init::main /tmp-not-used 'app.localhost'
             The status should equal 99

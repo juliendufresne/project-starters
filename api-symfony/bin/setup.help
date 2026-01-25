@@ -24,16 +24,17 @@ Bootstrap a new Symfony project from the starter template.
   {RED} 8{RESET}  Template copy failed
   {RED} 9{RESET}  Dockerfile customization failed
   {RED}10{RESET}  Command git init failed
-  {RED}11{RESET}  Symfony skeleton install failed
-  {RED}12{RESET}  PHP version detection or constraint config failed
-  {RED}13{RESET}  Customization of composer.json failed
-  {RED}14{RESET}  Removing some useless scaffold files and directories fail
-  {RED}15{RESET}  Reconciliation of .env file failed
-  {RED}16{RESET}  Reconciliation of .gitignore file failed
-  {RED}17{RESET}  Missing an expected generated file
-  {RED}18{RESET}  Wrong content for a generated file that we want to modify
-  {RED}19{RESET}  Wrong content for a generated file that was not expected to be generated
-  {RED}20{RESET}  Project setup script failed
+  {RED}11{RESET}  Traefik failed to start
+  {RED}12{RESET}  Symfony skeleton install failed
+  {RED}13{RESET}  PHP version detection or constraint config failed
+  {RED}14{RESET}  Customization of composer.json failed
+  {RED}15{RESET}  Removing some useless scaffold files and directories fail
+  {RED}16{RESET}  Reconciliation of .env file failed
+  {RED}17{RESET}  Reconciliation of .gitignore file failed
+  {RED}18{RESET}  Missing an expected generated file
+  {RED}19{RESET}  Wrong content for a generated file that we want to modify
+  {RED}20{RESET}  Wrong content for a generated file that was not expected to be generated
+  {RED}21{RESET}  Project setup script failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

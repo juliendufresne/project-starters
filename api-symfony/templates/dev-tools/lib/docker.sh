@@ -216,6 +216,77 @@ docker::dev_tools::build() {
 }
 [[ -v TEST_FLAG ]] || readonly -f docker::dev_tools::build
 
+#--------------------------------------------------
+# Function:
+#   docker::traefik::running_id
+#
+# Description:
+#   Print the container ID of the running Traefik container, or nothing
+#   when Traefik is not running.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when docker ps succeeds (even if no container is running)
+#   non-zero when the docker ps command itself fails
+#
+# Outputs:
+#   Prints the container ID to stdout, or nothing when not running
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   id="$(docker::traefik::running_id)"
+#--------------------------------------------------
+docker::traefik::running_id() {
+    docker ps --filter name=^traefik$ --filter status=running -q
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::traefik::running_id
+
+#--------------------------------------------------
+# Function:
+#   docker::traefik::start
+#
+# Description:
+#   Start the Traefik container via docker compose.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success
+#   non-zero when docker compose fails
+#
+# Outputs:
+#   Compose output goes to stdout/stderr as usual.
+#
+# Globals:
+#   PROJECT_ROOT (read, optional — defaults to the parent of the scripts
+#                directory when not set by the caller)
+#
+# Side Effects:
+#   Starts the Traefik Docker container
+#
+# Example:
+#   docker::traefik::start
+#--------------------------------------------------
+docker::traefik::start() {
+    local -i exit_status
+
+    pushd "${PROJECT_ROOT}" &>/dev/null
+    exit_status=0
+    docker compose -f ops/docker/traefik/compose.yaml up -d || exit_status=$?
+    popd &>/dev/null
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::traefik::start
+
 # ─── Constants / globals ──────────────────────────────────────────────────────
 
 if [[ -z "${PROJECT_ROOT:-}" ]]

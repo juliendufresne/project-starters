@@ -447,6 +447,36 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::configure::generate_tls_cert
+    # ==========================================================================
+    Describe 'install::configure::generate_tls_cert'
+
+        It 'fails when mkcert fails'
+            make() { printf 'output 1\n'; printf 'stderr should be in output' >&2; return 2; }
+
+            When call install::configure::generate_tls_cert
+            The status should equal ${E_INSTALL_CERT}
+            The stdout should include 'TLS certificate generation'
+            The stdout should include 'generation failed: see below for more information'
+            The stdout should include 'output 1'
+            The stdout should include 'stderr should be in output'
+            The stderr should be blank
+        End
+
+        It 'succeeds when mkcert succeeds'
+            make() { printf 'output 1\n'; printf 'stderr should be in output' >&2; }
+
+            When call install::configure::generate_tls_cert
+            The status should be success
+            The stdout should include 'TLS certificate generated'
+            The stdout should not include 'output 1'
+            The stdout should not include 'stderr should be in output'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::docker::check_reachability
     # ==========================================================================
     Describe 'install::docker::check_reachability'
@@ -478,6 +508,55 @@ Describe 'dev-tools/bin/install'
             When call install::docker::check_reachability
             The status should be success
             The stdout should include 'docker is installed and running'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # install::docker::traefik
+    # ==========================================================================
+    Describe 'install::docker::traefik'
+
+        It 'succeeds without starting a new container when Traefik is already running'
+            docker::traefik::running_id() { printf 'abc123\n'; }
+
+            When call install::docker::traefik
+            The status should be success
+            The stdout should include 'traefik container is running'
+            The stderr should be blank
+        End
+
+        It 'succeeds when Traefik is not running and compose starts it successfully'
+            docker::traefik::running_id() { :; }
+            docker::traefik::start() { :; }
+
+            When call install::docker::traefik
+            The status should be success
+            The stdout should include 'traefik container is running'
+            The stderr should be blank
+        End
+
+        It 'fails when checking traefik container fails'
+            docker::traefik::running_id() { printf 'extra output shown\n' >&2; return 1; }
+
+            When call install::docker::traefik
+            The status should equal ${E_INSTALL_TRAEFIK_CHECK}
+            The stdout should include 'fail to start traefik container'
+            The stdout should include 'check docker is running'
+            The stdout should include 'extra output shown'
+            The stderr should be blank
+        End
+
+        It 'fails when traefik fails to start'
+            docker::traefik::running_id() { :; }
+            docker::traefik::start() { printf 'extra output shown\n'; return 1; }
+
+            When call install::docker::traefik
+            The status should equal ${E_INSTALL_TRAEFIK_START}
+            The stdout should include 'fail to start traefik container'
+            The stdout should include 'check error output for more details'
+            The stdout should include 'extra output shown'
             The stderr should be blank
         End
 
@@ -551,7 +630,9 @@ Describe 'dev-tools/bin/install'
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
         install::configure::domain() { printf 'install::configure::domain called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
+        install::configure::generate_tls_cert() { printf 'install::configure::generate_tls_cert called\n'; }
         install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
+        install::docker::traefik() { printf 'install::docker::traefik called\n'; }
         install::docker::build_app_image() { printf 'install::docker::build_app_image called\n'; }
         install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
 
@@ -563,8 +644,10 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -579,8 +662,10 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::domain called'
             The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -594,8 +679,27 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not generate tls certificate'
+            install::configure::generate_tls_cert() { printf 'install::configure::generate_tls_cert called\n'; return ${E_INSTALL_CERT}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_CERT}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -609,8 +713,27 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stderr should be blank
+        End
+
+        It 'fails when traefik fails to start'
+            install::docker::traefik() { printf 'install::docker::traefik called\n'; return ${E_INSTALL_TRAEFIK_START}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_TRAEFIK_START}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
             The stdout should not include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -624,8 +747,10 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should not include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -639,8 +764,10 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should include 'install::docker::build_dev_tools_image called'
             The stderr should be blank
@@ -652,8 +779,10 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
             The stdout should include 'install::docker::build_app_image called'
             The stdout should include 'install::docker::build_dev_tools_image called'
             The stderr should be blank

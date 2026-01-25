@@ -344,6 +344,59 @@ project::init::init_git() {
 
 #--------------------------------------------------
 # Function:
+#   project::init::ensure_traefik_up <install-dir>
+#
+# Description:
+#   Ensure the Traefik container is running. If it is not already
+#   running, start it via docker compose.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when Traefik is running
+#   E_TRAEFIK when docker is not running or Traefik fails to start
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_TRAEFIK (read)
+#
+# Side Effects:
+#   May start the Traefik Docker container
+#
+# Example:
+#   project::init::ensure_traefik_up "~/my-new-project"
+#--------------------------------------------------
+project::init::ensure_traefik_up() {
+    local install_dir
+    local output
+
+    install_dir="$1"
+
+    output::print_pending 'starting traefik container'
+
+    if ! output="$(docker ps --filter name=^traefik$ --filter status=running -q 2>&1)"
+    then
+        output::print_error 'fail to start traefik container' 'check docker is running' "${output}"
+
+        return "${E_TRAEFIK}"
+    fi
+
+    if [[ -z "${output}" ]] && ! output=$(docker compose -f "${install_dir}/ops/docker/traefik/compose.yaml" up -d 2>&1)
+    then
+        output::print_error 'fail to start traefik container' 'check error output for more details' "${output}"
+
+        return "${E_TRAEFIK}"
+    fi
+
+    output::print_success 'traefik container is running'
+}
+[[ -v TEST_FLAG ]] || readonly -f project::init::ensure_traefik_up
+
+#--------------------------------------------------
+# Function:
 #   project::init::main <install-dir> <domain>
 #
 # Description:
@@ -362,6 +415,7 @@ project::init::init_git() {
 #   E_DOCKERFILE when the Dockerfile update fails
 #   E_GIT_INIT when git initialization fails
 #   E_TEMPLATES_NOT_IMPORTED when template copy fails
+#   E_TRAEFIK when Traefik fails to start
 #
 # Outputs:
 #   Writes everything to stdout
@@ -371,6 +425,7 @@ project::init::init_git() {
 #   E_DOCKERFILE             (read)
 #   E_GIT_INIT               (read)
 #   E_TEMPLATES_NOT_IMPORTED (read)
+#   E_TRAEFIK                (read)
 #
 # Side Effects:
 #   Creates and populates the installation directory
@@ -412,6 +467,8 @@ project::init::main() {
     project::init::init_git "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::ensure_traefik_up "${install_dir}"
 }
 [[ -v TEST_FLAG ]] || readonly -f project::init::main
 

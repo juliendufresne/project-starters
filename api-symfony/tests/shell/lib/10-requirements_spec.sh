@@ -33,6 +33,41 @@ Describe 'lib/10-requirements.sh'
     End
 
     # ==========================================================================
+    # requirements::mkcert
+    # ==========================================================================
+    Describe 'requirements::mkcert'
+
+        BeforeAll 'empty_path'
+
+        It 'succeeds when mkcert is available'
+            mkcert() { :; }
+
+            When call requirements::mkcert
+            The status should be success
+            The stdout should include 'mkcert is installed and accessible'
+            The stderr should be blank
+        End
+
+        It 'succeeds and outputs nothing when mkcert is available and parameter is not 0'
+            mkcert() { :; }
+
+            When call requirements::mkcert 1
+            The status should be success
+            The stdout should not include 'mkcert is installed and accessible'
+            The stderr should be blank
+        End
+
+        It 'fails when mkcert is not in PATH'
+            When call requirements::mkcert
+            The status should equal 1
+            The stdout should include 'mkcert is not installed or not accessible'
+            The stdout should include 'install mkcert: https://github.com/FiloSottile/mkcert#installation'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::docker_is_installed
     # ==========================================================================
     Describe 'requirements::docker_is_installed'
@@ -172,6 +207,7 @@ Describe 'lib/10-requirements.sh'
         # stub this function so output can be blank and fail if something is output
         output::print_stage() { :; }
         requirements::jq() { :; }
+        requirements::mkcert() { :; }
         requirements::docker_is_installed() { :; }
         requirements::docker_is_running() { :; }
         requirements::domain_is_available() { :; }
@@ -186,6 +222,18 @@ Describe 'lib/10-requirements.sh'
 
         It 'fails when jq is not in PATH'
             requirements::jq() { return 2; }
+            requirements::mkcert() { :; }
+            requirements::docker_is_installed() { :; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when mkcert is not in PATH'
+            requirements::jq() { :; }
+            requirements::mkcert() { return 2; }
             requirements::docker_is_installed() { :; }
 
             When call requirements::main 'app.localhost'
@@ -196,7 +244,19 @@ Describe 'lib/10-requirements.sh'
 
         It 'fails when docker is not in PATH'
             requirements::jq() { :; }
+            requirements::mkcert() { :; }
             requirements::docker_is_installed() { return 2; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when jq and mkcert are not in PATH'
+            requirements::jq() { return 2; }
+            requirements::mkcert() { return 3; }
+            requirements::docker_is_installed() { :; }
 
             When call requirements::main 'app.localhost'
             The status should equal "${E_SOFTWARE_REQUIREMENTS}"
@@ -206,6 +266,29 @@ Describe 'lib/10-requirements.sh'
 
         It 'fails when jq and docker are not in PATH'
             requirements::jq() { return 2; }
+            requirements::mkcert() { :; }
+            requirements::docker_is_installed() { return 4; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when mkcert and docker are not in PATH'
+            requirements::jq() { :; }
+            requirements::mkcert() { return 3; }
+            requirements::docker_is_installed() { return 4; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal "${E_SOFTWARE_REQUIREMENTS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when jq, mkcert and docker are not in PATH'
+            requirements::jq() { return 2; }
+            requirements::mkcert() { return 3; }
             requirements::docker_is_installed() { return 4; }
 
             When call requirements::main 'app.localhost'
