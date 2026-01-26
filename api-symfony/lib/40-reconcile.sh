@@ -196,6 +196,46 @@ reconcile::gitignore_file::remove_marked_block() {
 
 #--------------------------------------------------
 # Function:
+#   reconcile::gitignore_file::remove_blocks <file-path>
+#
+# Description:
+#   Remove multiple named marker blocks from a file by delegating each
+#   block removal to reconcile::gitignore_file::remove_marked_block.
+#
+# Arguments:
+#   <file-path>  Path to the file to edit
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   N/A
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Modifies the provided file when matching blocks are present
+#
+# Example:
+#   reconcile::gitignore_file::remove_blocks "/tmp/.gitignore"
+#--------------------------------------------------
+reconcile::gitignore_file::remove_blocks() {
+    local block_name
+    local file_path
+
+    file_path="$1"
+    shift
+
+    for block_name in 'friendsofphp/php-cs-fixer' 'phpunit/phpunit'
+    do
+        reconcile::gitignore_file::remove_marked_block "${file_path}" "${block_name}"
+    done
+}
+[[ -v TEST_FLAG ]] || readonly -f reconcile::gitignore_file::remove_blocks
+
+#--------------------------------------------------
+# Function:
 #   reconcile::gitignore_file <install-dir>
 #
 # Description:
@@ -247,7 +287,7 @@ reconcile::gitignore_file() {
 
     gitignore_modified=$(mktemp -t reconcile.XXXXXXXXXX)
 
-    reconcile::gitignore_file::remove_marked_block "${install_dir}/scaffold/.gitignore" 'friendsofphp/php-cs-fixer'
+    reconcile::gitignore_file::remove_blocks "${install_dir}/scaffold/.gitignore"
 
     { cat "${install_dir}/.gitignore"; cat "${install_dir}/scaffold/.gitignore"; } > "${gitignore_modified}"
 

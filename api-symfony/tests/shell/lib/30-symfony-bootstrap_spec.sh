@@ -336,15 +336,18 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					            "cache:clear": "symfony-cmd",
 					            "assets:install %PUBLIC_DIR%": "symfony-cmd"
 					        },
+					        "coverage": "@test-unit --coverage-text --show-uncovered-for-coverage-text --coverage-cobertura=var/coverage/php/cobertura.xml --coverage-html=var/coverage/php/html",
 					        "fix-php": "@php-cs-fixer fix",
 					        "lint-php": "@php-cs-fixer check --diff --verbose",
 					        "php-cs-fixer": "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php",
+					        "phpunit": "phpunit --configuration=dev-tools/phpunit.dist.xml",
 					        "post-install-cmd": [
 					            "@auto-scripts"
 					        ],
 					        "post-update-cmd": [
 					            "@auto-scripts"
-					        ]
+					        ],
+					        "test-unit": "@phpunit --testsuite Unit"
 					    },
 					    "conflict": {
 					        "symfony/symfony": "*"

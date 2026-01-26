@@ -287,7 +287,7 @@ symfony::bootstrap::customize_composer() {
 # Description:
 #   Install development Composer packages into the scaffold project
 #   via docker compose run. Adds the PHP-CS-Fixer coding standards
-#   fixer.
+#   fixer and the Symfony test pack (PHPUnit).
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -322,6 +322,7 @@ symfony::bootstrap::install_dev_packages() {
     command_args+=('require' '--dev' '--no-interaction')
     # packages list
     command_args+=('friendsofphp/php-cs-fixer')
+    command_args+=('symfony/test-pack')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
     then

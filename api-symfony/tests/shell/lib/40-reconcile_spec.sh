@@ -194,6 +194,60 @@ Describe 'lib/40-reconcile.sh'
     End
 
     # ==========================================================================
+    # reconcile::gitignore_file::remove_blocks
+    # ==========================================================================
+    Describe 'reconcile::gitignore_file::remove_blocks'
+
+        wrapper::reconcile::gitignore_file::remove_blocks() {
+            local dir
+            local exit_status=0
+
+            dir="$(mktemp -d -t shellcheck-reconcile.XXXXXXXXXX)"
+
+            cat > "${dir}/.gitignore" <<- 'GITIGNORE_EOF'
+				###> app ###
+				/coverage/
+				###< app ###
+
+				###> friendsofphp/php-cs-fixer ###
+				.php-cs-fixer.cache
+				###< friendsofphp/php-cs-fixer ###
+
+				###> phpunit/phpunit ###
+				.phpunit.cache/
+				###< phpunit/phpunit ###
+
+				/var/
+			GITIGNORE_EOF
+
+            reconcile::gitignore_file::remove_blocks "${dir}/.gitignore" || exit_status=$?
+
+            cat "${dir}/.gitignore"
+
+            rm -rf "${dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'removes all known scaffold-only marked blocks from a file'
+            When call wrapper::reconcile::gitignore_file::remove_blocks
+            The status should be success
+            The stdout should include '###> app ###'
+            The stdout should include '/coverage/'
+            The stdout should include '###< app ###'
+            The stdout should include '/var/'
+            The stdout should not include '###> friendsofphp/php-cs-fixer ###'
+            The stdout should not include '.php-cs-fixer.cache'
+            The stdout should not include '###< friendsofphp/php-cs-fixer ###'
+            The stdout should not include '###> phpunit/phpunit ###'
+            The stdout should not include '.phpunit.cache/'
+            The stdout should not include '###< phpunit/phpunit ###'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # reconcile::gitignore_file
     # ==========================================================================
     Describe 'reconcile::gitignore_file'
@@ -268,6 +322,10 @@ Describe 'lib/40-reconcile.sh'
 					###> friendsofphp/php-cs-fixer ###
 					.php-cs-fixer.cache
 					###< friendsofphp/php-cs-fixer ###
+
+					###> phpunit/phpunit ###
+					.phpunit.cache/
+					###< phpunit/phpunit ###
 				GITIGNORE_SCAFFOLD_EOF
 
                 cat > "${install_dir}/scaffold/.gitignore.expected" <<- 'GITIGNORE_EXPECTED_EOF'
@@ -313,6 +371,7 @@ Describe 'lib/40-reconcile.sh'
             The stdout should include 'root .gitignore file is removed'
             The stdout should include 'scaffold .gitignore matches expected'
             The stdout should not include '.php-cs-fixer.cache'
+            The stdout should not include '.phpunit.cache/'
             The stderr should be blank
         End
 

@@ -133,6 +133,15 @@ lint: lint-php lint-prettier lint-shell ## Run all linters
 .PHONY: fix
 fix: fix-php fix-prettier ## Run all auto-fixers
 
+.PHONY: test
+test: test-php test-shell ## Run the full test suite
+
+.PHONY: test-php
+test-php: test-php-unit ## Run the full PHP test suite
+
+.PHONY: coverage
+coverage: coverage-php coverage-shell ## Run the full coverage suite
+
 ##@ ── Linters & analysis ──────────────────────────────────────────────────────
 
 # Not .PHONY — Make uses this file's timestamp to skip cache:clear when already fresh
@@ -187,6 +196,11 @@ lint-shell: tools-ensure ## Lint shell scripts with shellcheck
 
 ##@ ── Tests ───────────────────────────────────────────────────────────────────
 
+.PHONY: test-php-unit
+test-php-unit: vendor/autoload.php ## Run unit tests only
+	@$(call log_c, $(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-unit)
+	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-unit
+
 # Useful options:
 # -p to show the 10 slowest (or --profile-limit N for N slowest)
 # -j N parallel executions (but depends on machine)
@@ -201,6 +215,11 @@ test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe
 	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec --focus tests/shell'
 
 ##@ ── Coverage ────────────────────────────────────────────────────────────────
+
+.PHONY: coverage-php
+coverage-php: up-ensure vendor/autoload.php ## Run unit tests with coverage enforcement (exits non-zero if below threshold)
+	@$(call log_c, $(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app,composer coverage)
+	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer coverage
 
 .PHONY: coverage-shell
 coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/bin/, dev-tools/lib/, and dev-tools/.githooks/

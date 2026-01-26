@@ -15,6 +15,7 @@ var/
 .git/
 dev-tools/
 docs/
+tests/
 
 # Exclude ops/docker except for the files the Dockerfile COPYs into the image
 ops/docker/

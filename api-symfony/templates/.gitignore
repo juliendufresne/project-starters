@@ -11,3 +11,7 @@
 ###> friendsofphp/php-cs-fixer ###
 /dev-tools/.php-cs-fixer.php
 ###< friendsofphp/php-cs-fixer ###
+
+###> phpunit/phpunit ###
+/dev-tools/phpunit.xml
+###< phpunit/phpunit ###
