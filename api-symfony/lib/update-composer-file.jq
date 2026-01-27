@@ -1,5 +1,8 @@
 .config //= {}
 | .config."sort-packages" //= true
+| .config."allow-plugins" = (.config."allow-plugins" // {})
+| .config."allow-plugins"."infection/extension-installer" //= true
+| .config."allow-plugins" |= (to_entries | sort_by(.key) | from_entries)
 | .extra //= {}
 | .extra.symfony //= {}
 | .extra.symfony."allow-contrib" //= true
@@ -9,6 +12,7 @@
 | .scripts = (.scripts // {})
 | .scripts."coverage" //= "@test-unit --coverage-text --show-uncovered-for-coverage-text --coverage-cobertura=var/coverage/php/cobertura.xml --coverage-html=var/coverage/php/html"
 | .scripts."fix-php" //= "@php-cs-fixer fix"
+| .scripts."infection" //= "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5"
 | .scripts."lint-php" //= "@php-cs-fixer check --diff --verbose"
 | .scripts."php-cs-fixer" //= "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php"
 | .scripts."phpunit" //= "phpunit --configuration=dev-tools/phpunit.dist.xml"

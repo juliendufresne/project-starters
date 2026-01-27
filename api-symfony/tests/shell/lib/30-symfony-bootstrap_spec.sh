@@ -302,6 +302,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					    "require-dev": {},
 					    "config": {
 					        "allow-plugins": {
+					            "infection/extension-installer": true,
 					            "php-http/discovery": true,
 					            "symfony/flex": true,
 					            "symfony/runtime": true
@@ -338,6 +339,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					        },
 					        "coverage": "@test-unit --coverage-text --show-uncovered-for-coverage-text --coverage-cobertura=var/coverage/php/cobertura.xml --coverage-html=var/coverage/php/html",
 					        "fix-php": "@php-cs-fixer fix",
+					        "infection": "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5",
 					        "lint-php": "@php-cs-fixer check --diff --verbose",
 					        "php-cs-fixer": "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php",
 					        "phpunit": "phpunit --configuration=dev-tools/phpunit.dist.xml",

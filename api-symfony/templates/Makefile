@@ -159,31 +159,36 @@ fix-php: vendor/autoload.php ## Fix code style with PHP-CS-Fixer (writes changes
 	@$(call log_c, $(COMPOSE_RUN_APP),composer fix-php)
 	@$(COMPOSE_RUN_APP) composer fix-php
 
+.PHONY: infection
+infection: vendor/autoload.php ## Run mutation tests with Infection (unit suite only; NOT included in lint)
+	@$(call log_c, $(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app,composer infection)
+	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer infection
+
 .PHONY: lint-prettier
-lint-prettier: tools-ensure ## Check formatting with Prettier (YAML, JS)
+lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--check "**/*.{yaml$(comma)yml$(comma)js$(comma)cjs}")
+		--check "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)js$(comma)cjs}")
 	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--check "**/*.{yaml,yml,js,cjs}"
+		--check "**/*.{json,json5,yaml,yml,js,cjs}"
 
 .PHONY: fix-prettier
-fix-prettier: tools-ensure ## Format files in place with Prettier (YAML, JS)
+fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--write "**/*.{yaml$(comma)yml$(comma)js$(comma)cjs}")
+		--write "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)js$(comma)cjs}")
 	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--write "**/*.{yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
+		--write "**/*.{json,json5,yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
 
 .PHONY: lint-shell
 lint-shell: tools-ensure ## Lint shell scripts with shellcheck
