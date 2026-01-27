@@ -20,7 +20,7 @@ indent_size = 4
 indent_size = 2
 
 # Config & data files
-[*.{json,json5,yaml,yml}]
+[*.{json,json5,neon,yaml,yml}]
 indent_size = 2
 
 [*.{html,htm,xml}]

@@ -12,6 +12,10 @@
 /dev-tools/.php-cs-fixer.php
 ###< friendsofphp/php-cs-fixer ###
 
+###> phpstan/phpstan ###
+/dev-tools/phpstan.neon
+###< phpstan/phpstan ###
+
 ###> phpunit/phpunit ###
 /dev-tools/phpunit.xml
 ###< phpunit/phpunit ###

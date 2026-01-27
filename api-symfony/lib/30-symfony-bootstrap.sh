@@ -221,7 +221,7 @@ symfony::bootstrap::set_php_constraint() {
 #   Adds the following capabilities to scaffold/composer.json
 #     - sets config.sort-packages to true
 #     - sorts config.allow-plugins, extra.symfony, extra and scripts entries
-#     - adds infection plugin
+#     - adds infection and phpstan plugins
 #     - adds scripts
 #
 # Arguments:
@@ -288,8 +288,9 @@ symfony::bootstrap::customize_composer() {
 # Description:
 #   Install development Composer packages into the scaffold project
 #   via docker compose run. Adds the PHP-CS-Fixer coding standards
-#   fixer, the Infection mutation testing framework and the Symfony
-#   test pack (PHPUnit).
+#   fixer, the Infection mutation testing framework, the PHPStan
+#   static analyzer with its PHPUnit, strict-rules and Symfony
+#   extensions, and the Symfony test pack (PHPUnit).
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -325,6 +326,11 @@ symfony::bootstrap::install_dev_packages() {
     # packages list
     command_args+=('friendsofphp/php-cs-fixer')
     command_args+=('infection/infection')
+    command_args+=('phpstan/extension-installer')
+    command_args+=('phpstan/phpstan')
+    command_args+=('phpstan/phpstan-phpunit')
+    command_args+=('phpstan/phpstan-strict-rules')
+    command_args+=('phpstan/phpstan-symfony')
     command_args+=('symfony/test-pack')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"

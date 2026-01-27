@@ -304,6 +304,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					        "allow-plugins": {
 					            "infection/extension-installer": true,
 					            "php-http/discovery": true,
+					            "phpstan/extension-installer": true,
 					            "symfony/flex": true,
 					            "symfony/runtime": true
 					        },
@@ -342,6 +343,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					        "infection": "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5",
 					        "lint-php": "@php-cs-fixer check --diff --verbose",
 					        "php-cs-fixer": "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php",
+					        "phpstan": "phpstan --configuration=./dev-tools/phpstan.dist.neon --memory-limit=512M",
 					        "phpunit": "phpunit --configuration=dev-tools/phpunit.dist.xml",
 					        "post-install-cmd": [
 					            "@auto-scripts"

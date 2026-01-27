@@ -1,0 +1,18 @@
+includes:
+    - ../tests/phpstan-load-symfony-container.php
+
+parameters:
+    tmpDir: ../var/cache/phpstan
+    level: max
+    # generated files. If we edit them, we should remove them from here
+    excludePaths:
+        - ../config/reference.php
+        - ../public/index.php
+        - ../tests/bootstrap.php
+    paths:
+        - ../bin/
+        - ../config/
+        - ../public/
+        - ../src/
+        - ../tests/
+    treatPhpDocTypesAsCertain: false

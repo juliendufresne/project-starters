@@ -2,6 +2,7 @@
 | .config."sort-packages" //= true
 | .config."allow-plugins" = (.config."allow-plugins" // {})
 | .config."allow-plugins"."infection/extension-installer" //= true
+| .config."allow-plugins"."phpstan/extension-installer" //= true
 | .config."allow-plugins" |= (to_entries | sort_by(.key) | from_entries)
 | .extra //= {}
 | .extra.symfony //= {}
@@ -15,6 +16,7 @@
 | .scripts."infection" //= "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5"
 | .scripts."lint-php" //= "@php-cs-fixer check --diff --verbose"
 | .scripts."php-cs-fixer" //= "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php"
+| .scripts."phpstan" //= "phpstan --configuration=./dev-tools/phpstan.dist.neon --memory-limit=512M"
 | .scripts."phpunit" //= "phpunit --configuration=dev-tools/phpunit.dist.xml"
 | .scripts."test-unit" //= "@phpunit --testsuite Unit"
 | .scripts |= (to_entries | sort_by(.key) | from_entries)

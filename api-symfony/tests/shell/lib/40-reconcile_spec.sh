@@ -213,6 +213,10 @@ Describe 'lib/40-reconcile.sh'
 				.php-cs-fixer.cache
 				###< friendsofphp/php-cs-fixer ###
 
+				###> phpstan/phpstan ###
+				phpstan.neon
+				###< phpstan/phpstan ###
+
 				###> phpunit/phpunit ###
 				.phpunit.cache/
 				###< phpunit/phpunit ###
@@ -239,6 +243,9 @@ Describe 'lib/40-reconcile.sh'
             The stdout should not include '###> friendsofphp/php-cs-fixer ###'
             The stdout should not include '.php-cs-fixer.cache'
             The stdout should not include '###< friendsofphp/php-cs-fixer ###'
+            The stdout should not include '###> phpstan/phpstan ###'
+            The stdout should not include 'phpstan.neon'
+            The stdout should not include '###< phpstan/phpstan ###'
             The stdout should not include '###> phpunit/phpunit ###'
             The stdout should not include '.phpunit.cache/'
             The stdout should not include '###< phpunit/phpunit ###'
@@ -323,6 +330,10 @@ Describe 'lib/40-reconcile.sh'
 					.php-cs-fixer.cache
 					###< friendsofphp/php-cs-fixer ###
 
+					###> phpstan/phpstan ###
+					phpstan.neon
+					###< phpstan/phpstan ###
+
 					###> phpunit/phpunit ###
 					.phpunit.cache/
 					###< phpunit/phpunit ###
@@ -370,6 +381,7 @@ Describe 'lib/40-reconcile.sh'
             The stdout should include 'applied .gitignore'
             The stdout should include 'root .gitignore file is removed'
             The stdout should include 'scaffold .gitignore matches expected'
+            The stdout should not include 'phpstan.neon'
             The stdout should not include '.php-cs-fixer.cache'
             The stdout should not include '.phpunit.cache/'
             The stderr should be blank
