@@ -44,29 +44,51 @@ when needed.
 
 ## Quality / lint
 
-| Command              | Description                                         | When to use                      |
-| -------------------- | --------------------------------------------------- | -------------------------------- |
-| `make lint-shell`    | Run `shellcheck` on all scripts in `dev-tools/bin/` | After editing any shell script   |
-| `make lint-prettier` | Check formatting of YAML and JS files with Prettier | After editing any of those types |
+| Command              | Description                                                                                  | When to use                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `make lint`          | Run all linters in sequence: `lint-shell`, `lint-php`, `lint-prettier`, `deptrac`, `phpstan` | Before committing; also run by the `pre-commit` hook on staged files |
+| `make lint-php`      | Check PHP code style with PHP-CS-Fixer (dry-run — no changes written)                        | Checking style without modifying files                               |
+| `make lint-shell`    | Run `shellcheck` on all scripts in `dev-tools/bin/`                                          | After editing any shell script                                       |
+| `make lint-prettier` | Check formatting of JSON, YAML, and JS files with Prettier                                   | After editing any of those file types                                |
+| `make phpstan`       | Static analysis with PHPStan at maximum level                                                | Before committing PHP changes                                        |
+
+> `lint-staged` is a hook-driven target called by the `pre-commit` hook. It
+> lints only staged files and is not intended for direct use.
 
 ## Auto-fix
 
-| Command             | Description                                     | When to use                                      |
-| ------------------- | ----------------------------------------------- | ------------------------------------------------ |
-| `make fix-prettier` | Format YAML and JS files in place with Prettier | After writing or editing any of those file types |
+| Command             | Description                                                | When to use                                      |
+| ------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
+| `make fix`          | Run all auto-fixers in sequence: `fix-php`, `fix-prettier` | Quick cleanup before committing                  |
+| `make fix-php`      | Fix PHP code style in place with PHP-CS-Fixer              | After writing new PHP code                       |
+| `make fix-prettier` | Format JSON, YAML, and JS files in place with Prettier     | After writing or editing any of those file types |
+
+> `fix-staged` is a hook-driven target called by the `pre-commit` hook. It
+> auto-fixes only staged files and is not intended for direct use.
 
 ## Test
 
-| Command                 | Description                                                 | When to use                       |
-| ----------------------- | ----------------------------------------------------------- | --------------------------------- |
-| `make test-shell`       | Run the shellspec suite for all scripts in `dev-tools/bin/` | After editing shell scripts       |
-| `make test-shell-focus` | Run only shellspec examples prefixed with `f`               | Focused debugging of a shell test |
+| Command                 | Description                                                 | When to use                                |
+| ----------------------- | ----------------------------------------------------------- | ------------------------------------------ |
+| `make test`             | Run all test suites: `test-shell`, `test-php`               | Full regression check                      |
+| `make test-php`         | Run all PHP tests: unit only                                | After PHP changes                          |
+| `make test-php-unit`    | Run the PHPUnit Unit suite only                             | Fast feedback on business logic changes    |
+| `make test-shell`       | Run the shellspec suite for all scripts in `dev-tools/bin/` | After editing shell scripts                |
+| `make test-shell-focus` | Run only shellspec examples prefixed with `f`               | Focused debugging of a specific shell test |
+
+> Tests always run with `XDEBUG_MODE=off` (enforced in the Makefile) regardless
+> of `.env.local`, preventing performance regressions from Xdebug overhead.
 
 ## Coverage
 
-| Command               | Description                                  | When to use                  |
-| --------------------- | -------------------------------------------- | ---------------------------- |
-| `make coverage-shell` | Run shellspec with kcov coverage for scripts | Checking shell test coverage |
+| Command               | Description                                                                        | When to use                                 |
+| --------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------- |
+| `make coverage`       | Run all coverage suites: `coverage-shell`, `coverage-php`                          | Before pushing to confirm the coverage gate |
+| `make coverage-php`   | Run PHPUnit Unit suite with coverage; exits non-zero if below `COVERAGE_THRESHOLD` | Verifying PHP coverage before push          |
+| `make coverage-shell` | Run shellspec with kcov coverage for scripts                                       | Checking shell test coverage                |
+
+> `COVERAGE_THRESHOLD` is set in `.env` (default: `100`). Do not lower it in
+> `.env.local`.
 
 ## Misc
 

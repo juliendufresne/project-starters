@@ -287,10 +287,11 @@ symfony::bootstrap::customize_composer() {
 #
 # Description:
 #   Install development Composer packages into the scaffold project
-#   via docker compose run. Adds the PHP-CS-Fixer coding standards
-#   fixer, the Infection mutation testing framework, the PHPStan
-#   static analyzer with its PHPUnit, strict-rules and Symfony
-#   extensions, and the Symfony test pack (PHPUnit).
+#   via docker compose run. Adds the Deptrac dependency analyzer,
+#   the PHP-CS-Fixer coding standards fixer, the Infection mutation
+#   testing framework, the PHPStan static analyzer with its
+#   PHPUnit, strict-rules and Symfony extensions, and the Symfony
+#   test pack (PHPUnit).
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -324,6 +325,7 @@ symfony::bootstrap::install_dev_packages() {
     command_args+=('composer' '--working-dir=/app/scaffold')
     command_args+=('require' '--dev' '--no-interaction')
     # packages list
+    command_args+=('deptrac/deptrac')
     command_args+=('friendsofphp/php-cs-fixer')
     command_args+=('infection/infection')
     command_args+=('phpstan/extension-installer')

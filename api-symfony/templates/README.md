@@ -26,13 +26,12 @@ completes.
 
 ## Essential commands
 
-| Command        | Description                                   |
-| -------------- | --------------------------------------------- |
-| `make up`      | Start Traefik (if stopped) and the app server |
-| `make down`    | Stop and remove app containers                |
-| `make restart` | Rebuild image and recreate containers         |
-| `make logs`    | Stream app container logs                     |
-| `make cert`    | Generate a browser-trusted HTTPS certificate  |
+| Command     | Description                                              |
+| ----------- | -------------------------------------------------------- |
+| `make up`   | Start Traefik (if stopped) and the app server            |
+| `make lint` | Run all linters (shell, PHP, PHPStan, Deptrac, Prettier) |
+| `make fix`  | Auto-fix formatting and code style                       |
+| `make test` | Run the full test suite                                  |
 
 ## Tech stack
 

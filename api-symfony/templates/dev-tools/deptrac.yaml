@@ -1,0 +1,132 @@
+deptrac:
+  paths:
+    - ../src
+
+  exclude_files:
+    - '#^Kernel.php$#'
+
+  ignore_uncovered_internal_classes: false
+
+  analyser:
+    types:
+      - class
+      - use
+
+  layers:
+    # =====================================================
+    # PHP Internals
+    # =====================================================
+
+    - name: PHP_DateTime
+      collectors:
+        - type: php_internal
+          value: 'DateTimeImmutable|DateTimeInterface|DateTimeZone|DateInterval'
+
+    - name: PHP_Reflection
+      collectors:
+        - type: php_internal
+          value: 'ReflectionClass|ReflectionMethod|ReflectionProperty|ReflectionParameter'
+
+    # =====================================================
+    # Shared
+    # =====================================================
+    - name: SharedKernel_Domain
+      collectors:
+        - type: directory
+          value: src/SharedKernel/Domain/.*
+
+  ruleset:
+    # =====================================================
+    # Bounded-context dependency template (reference, not enforced)
+    # =====================================================
+    # Every bounded context follows the same hexagonal + CQRS layering. Below is
+    # a fictitious `<Context>` showing which layers each layer MAY depend on; copy
+    # it when scaffolding a new context. Deptrac forbids ALL inter-layer
+    # dependencies by default, so a layer may use only what is listed here (plus
+    # itself) and anything not listed is a violation.
+    #
+    # <Context>_Domain:
+    #   # Pure business core: entities, value objects, domain events, repository
+    #   # interfaces. May use ONLY language primitives and the shared domain.
+    #   # NEVER the framework, an ORM, HTTP, or another context, because that
+    #   # couples business rules to infrastructure and breaks isolated testing.
+    #   - SharedKernel_Domain # base AggregateRoot / DomainEvent / shared VOs
+    #   - PHP_DateTime
+    #   - PHP_Exceptions
+    #   - PHP_Reflection # inherited via AggregateRoot::reconstitute()
+    #   - PHP_SensitiveParameter
+    #   - PHP_Throwable
+    #   # FORBIDDEN: Vendor_*, any other <OtherContext>_* layer.
+    #
+    # <Context>_Application_Command: # write-side use-case handlers
+    #   - <Context>_Domain
+    #   - <Context>_Application_EventProjection # dispatch projection messages
+    #   - SharedKernel_Domain
+    #   - SharedKernel_Application # CommandBus / QueryBus interfaces, PaginatedResult
+    #   - PHP_DateTime
+    #   - PHP_SensitiveParameter
+    #   - PHP_Throwable
+    #   # FORBIDDEN: Vendor_* and <Context>_Infrastructure; reach adapters only
+    #   #            through Application Port interfaces (dependency inversion).
+    #
+    # <Context>_Application_Query: # read-side handlers, return read-model DTOs
+    #   - <Context>_Domain
+    #   - SharedKernel_Domain
+    #   - SharedKernel_Application
+    #   - PHP_DateTime
+    #   - PHP_Throwable
+    #
+    # <Context>_Application_EventProjection: # project domain events into read models
+    #   - <Context>_Domain
+    #   - SharedKernel_Domain
+    #   - SharedKernel_Application
+    #   - PHP_DateTime
+    #   - PHP_Throwable
+    #
+    # <Context>_Application_Port: # outbound interfaces, implemented in Infrastructure
+    #   - <Context>_Domain
+    #   - SharedKernel_Domain
+    #   - PHP_DateTime
+    #   - PHP_Throwable
+    #   # The Port is the seam; its adapter lives in Infrastructure so Application
+    #   # stays framework-agnostic.
+    #
+    # <Context>_Infrastructure: # adapters: Doctrine repos, fixtures, framework glue
+    #   # The ONLY layer (with Presentation) allowed to import vendor code.
+    #   - <Context>_Application_Command
+    #   - <Context>_Application_EventProjection
+    #   - <Context>_Application_Query
+    #   - <Context>_Application_Port
+    #   - <Context>_Domain
+    #   - SharedKernel_Domain
+    #   - SharedKernel_Application
+    #   - SharedKernel_Infrastructure
+    #   - Vendor_Doctrine
+    #   - Vendor_PasswordHasher
+    #   - Vendor_Security
+    #   - Vendor_Uid
+    #   - PHP_DateTime
+    #   - PHP_SensitiveParameter
+    #   - PHP_Throwable
+    #   # FORBIDDEN: another context's layers; integrate across contexts through
+    #   #            domain events / SharedKernel, never by direct coupling.
+    #
+    # <Context>_Presentation: # HTTP edge: controllers, request DTOs
+    #   - <Context>_Application_Command
+    #   - <Context>_Application_Query
+    #   - SharedKernel_Application
+    #   - Vendor_ApiDoc
+    #   - Vendor_HTTP
+    #   - Vendor_Uid
+    #   - PHP_DateTime
+    #   - PHP_Throwable
+    #   # FORBIDDEN: <Context>_Domain (return read-model DTOs from handlers, never
+    #   #            entities), <Context>_Infrastructure, and other contexts.
+
+    # =====================================================
+    # Shared
+    # =====================================================
+
+    SharedKernel_Domain:
+      - PHP_DateTime
+      - PHP_Reflection

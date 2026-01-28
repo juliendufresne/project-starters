@@ -227,7 +227,7 @@ reconcile::gitignore_file::remove_blocks() {
     file_path="$1"
     shift
 
-    for block_name in 'friendsofphp/php-cs-fixer' 'phpstan/phpstan' 'phpunit/phpunit'
+    for block_name in 'deptrac/deptrac' 'friendsofphp/php-cs-fixer' 'phpstan/phpstan' 'phpunit/phpunit'
     do
         reconcile::gitignore_file::remove_marked_block "${file_path}" "${block_name}"
     done

@@ -339,6 +339,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					            "assets:install %PUBLIC_DIR%": "symfony-cmd"
 					        },
 					        "coverage": "@test-unit --coverage-text --show-uncovered-for-coverage-text --coverage-cobertura=var/coverage/php/cobertura.xml --coverage-html=var/coverage/php/html",
+					        "deptrac": "deptrac --cache-file=var/cache/.deptrac.cache --config-file=dev-tools/deptrac.yaml",
 					        "fix-php": "@php-cs-fixer fix",
 					        "infection": "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5",
 					        "lint-php": "@php-cs-fixer check --diff --verbose",

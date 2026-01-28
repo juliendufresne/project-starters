@@ -12,6 +12,7 @@
 | .extra |= (to_entries | sort_by(.key) | from_entries)
 | .scripts = (.scripts // {})
 | .scripts."coverage" //= "@test-unit --coverage-text --show-uncovered-for-coverage-text --coverage-cobertura=var/coverage/php/cobertura.xml --coverage-html=var/coverage/php/html"
+| .scripts."deptrac" //= "deptrac --cache-file=var/cache/.deptrac.cache --config-file=dev-tools/deptrac.yaml"
 | .scripts."fix-php" //= "@php-cs-fixer fix"
 | .scripts."infection" //= "@php -d disable_functions= vendor/bin/infection --configuration=dev-tools/infection.json5"
 | .scripts."lint-php" //= "@php-cs-fixer check --diff --verbose"

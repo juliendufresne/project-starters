@@ -128,7 +128,7 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
 .PHONY: lint
-lint: lint-php lint-prettier phpstan lint-shell ## Run all linters
+lint: lint-php lint-prettier deptrac phpstan lint-shell ## Run all linters
 
 .PHONY: fix
 fix: fix-php fix-prettier ## Run all auto-fixers
@@ -163,6 +163,11 @@ fix-php: vendor/autoload.php ## Fix code style with PHP-CS-Fixer (writes changes
 phpstan: vendor/autoload.php var/cache/test/App_KernelTestDebugContainer.xml ## Static analysis with PHPStan at max level
 	@$(call log_c, $(COMPOSE_RUN_APP),composer phpstan -- analyze)
 	@$(COMPOSE_RUN_APP) composer phpstan -- analyse
+
+.PHONY: deptrac
+deptrac: vendor/autoload.php ## Enforce hexagonal layer boundaries with Deptrac
+	@$(call log_c, $(COMPOSE_RUN_APP),composer deptrac -- analyse --no-progress --report-uncovered)
+	@$(COMPOSE_RUN_APP) composer deptrac -- analyse --no-progress --report-uncovered
 
 .PHONY: infection
 infection: vendor/autoload.php ## Run mutation tests with Infection (unit suite only; NOT included in lint)
