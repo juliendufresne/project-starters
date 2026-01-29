@@ -436,6 +436,67 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::format_composer_keys
+    # ==========================================================================
+    Describe 'symfony::bootstrap::format_composer_keys'
+
+        docker() { printf '%s' "$*"; }
+
+        create_project_composer_json() { touch "${1}/scaffold/composer.json"; }
+
+        wrapper::symfony::bootstrap::format_composer_keys() {
+            local dir
+            local -i exit_status
+            local real_project_root
+
+            real_project_root="${PROJECT_ROOT:-}"
+            dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+            PROJECT_ROOT="${dir}"
+            # location of the temporary composer.json file (and the python script but not needed in test)
+            mkdir -p "${dir}/lib"
+            mkdir -p "${dir}/install-dir/scaffold"
+            create_project_composer_json "${dir}/install-dir"
+
+            symfony::bootstrap::format_composer_keys "${dir}/install-dir"
+            exit_status=$?
+
+            PROJECT_ROOT="${real_project_root}"
+
+            return "${exit_status}"
+        }
+
+        It 'shows a success message when the python script succeed'
+            When call wrapper::symfony::bootstrap::format_composer_keys
+            The status should be success
+            The stdout should include 'formatting composer.json'
+            The stdout should include 'composer.json formatted'
+            The stderr should be blank
+        End
+
+        It 'shows an error message when scaffold/composer.json is not found'
+            create_project_composer_json() { :; }
+
+            When call wrapper::symfony::bootstrap::format_composer_keys
+            The status should equal "${E_FORMAT_COMPOSER_KEYS}"
+            The stdout should include 'formatting composer.json'
+            The stdout should include 'file not found. composer create-project did not create it?'
+            The stderr should be blank
+        End
+
+        It 'shows an error message when the python script fails'
+            docker() { printf '%s' "$*"; return "${E_FORMAT_COMPOSER_KEYS}"; }
+
+            When call wrapper::symfony::bootstrap::format_composer_keys
+            The status should equal "${E_FORMAT_COMPOSER_KEYS}"
+            The stdout should include 'formatting composer.json'
+            The stdout should include 'python3 lib/format_composer_keys.py'
+            The stdout should include 'scaffold/composer.json'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::remove_composer_files
     # ==========================================================================
     Describe 'symfony::bootstrap::remove_composer_files'
@@ -501,6 +562,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::set_php_constraint() { :; }
         symfony::bootstrap::customize_composer() { :; }
         symfony::bootstrap::install_dev_packages() { :; }
+        symfony::bootstrap::format_composer_keys() { :; }
         symfony::bootstrap::remove_composer_files() { :; }
 
         It 'succeeds when every underlying functions succeed'
@@ -542,6 +604,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_COMPOSER_REQUIRE_DEV}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::format_composer_keys error code when it fails'
+            symfony::bootstrap::format_composer_keys() { return "${E_FORMAT_COMPOSER_KEYS}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_FORMAT_COMPOSER_KEYS}"
             The stdout should be blank
             The stderr should be blank
         End

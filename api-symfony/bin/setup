@@ -229,7 +229,6 @@ setup::main::cleanup() {
 # Globals:
 #   _OUTPUT_PENDING_MESSAGE (read/write)
 #   _OUTPUT_SPINNER_PID     (read/write)
-#   INSTALL_DIR             (read)
 #
 # Side Effects:
 #   Clears EXIT, SIGINT and SIGTERM traps to avoid recursive cleanup
@@ -317,6 +316,7 @@ setup::main::project_install() {
 #   E_PHP_VERSION when PHP version detection or constraint config failed
 #   E_COMPOSER_CUSTOMIZATION when Customization of composer.json failed
 #   E_COMPOSER_REQUIRE_DEV when Development packages installation failed
+#   E_FORMAT_COMPOSER_KEYS when Ordering keys of composer.json according to schema failed
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #   E_RECONCILE_DOTENV when Reconciliation of .env file failed
 #   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed

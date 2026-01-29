@@ -350,6 +350,89 @@ symfony::bootstrap::install_dev_packages() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::format_composer_keys <install-dir>
+#
+# Description:
+#   Format entries in composer.json
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when all dev packages are installed successfully
+#   E_FORMAT_COMPOSER_KEYS when it fails to add scripts
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_FORMAT_COMPOSER_KEYS (read)
+#   PROJECT_ROOT           (read)
+#
+# Side Effects:
+#   Modifies scaffold/composer.json and scaffold/composer.lock
+#   Installs dev packages into scaffold/vendor/
+#
+# Example:
+#   symfony::bootstrap::format_composer_keys ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::format_composer_keys() {
+    local -a command_args
+    local composer_path
+    local composer_path_local
+    local group_id
+    local image
+    local output
+    local user_id
+
+    output::print_pending 'formatting composer.json'
+
+    pushd "${PROJECT_ROOT}" >/dev/null
+
+    # Need to copy composer.json in the same path as bin/format_composer_keys.py
+    # otherwise it won't be reachable from within docker
+    composer_path="${1}/scaffold/composer.json"
+    if [[ ! -f "${composer_path}" ]]
+    then
+        output::print_error 'formatting composer.json' \
+            "${composer_path} file not found. composer create-project did not create it?"
+
+        popd >/dev/null
+
+        return "${E_FORMAT_COMPOSER_KEYS}"
+    fi
+
+    composer_path_local='lib/composer.json.tmp'
+    cp "${composer_path}" "${composer_path_local}"
+
+    command_args=()
+    command_args+=(python3 lib/format_composer_keys.py)
+    command_args+=("${composer_path_local}")
+
+    image="$(docker::dev_tools::image_name)"
+    user_id="$(id -u)"
+    group_id="$(id -g)"
+
+    if ! output="$(docker run --rm -t -v "${PROJECT_ROOT}:/work" -w /work --user "${user_id}:${group_id}" "${image}" "${command_args[@]}" 2>&1)"
+    then
+        output::print_error 'formatting composer.json' \
+            "\$ [docker] python3 lib/format_composer_keys.py ${composer_path}" "${output}"
+        rm "${composer_path_local}"
+
+        popd >/dev/null
+
+        return "${E_FORMAT_COMPOSER_KEYS}"
+    fi
+
+    mv "${composer_path_local}" "${composer_path}"
+
+    popd >/dev/null
+    output::print_success 'composer.json formatted'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::format_composer_keys
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::remove_composer_files <install-dir>
 #
 # Description:
@@ -401,8 +484,8 @@ symfony::bootstrap::remove_composer_files() {
 #   Orchestrate the Symfony bootstrap phase by installing the
 #   Symfony skeleton, setting its PHP version constraint,
 #   customizing its composer.json, installing the development
-#   packages and removing the placeholder composer files inside
-#   the installation directory.
+#   packages, formatting its composer.json keys and removing the
+#   placeholder composer files inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -413,6 +496,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_PHP_VERSION when PHP version detection or constraint config fails
 #   E_COMPOSER_CUSTOMIZATION when customization of composer.json fails
 #   E_COMPOSER_REQUIRE_DEV when dev package install fails
+#   E_FORMAT_COMPOSER_KEYS when formatting of composer.json fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
@@ -421,6 +505,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_CUSTOMIZATION (read)
 #   E_COMPOSER_REQUIRE_DEV   (read)
 #   E_COMPOSER_SKELETON      (read)
+#   E_FORMAT_COMPOSER_KEYS   (read)
 #   E_PHP_VERSION            (read)
 #
 # Side Effects:
@@ -429,6 +514,7 @@ symfony::bootstrap::remove_composer_files() {
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
 #   Installs dev packages into scaffold/vendor/
+#   Formats the keys of scaffold/composer.json
 #   Removes composer.json, composer.lock and vendor/ from the
 #   installation directory
 #
@@ -459,6 +545,10 @@ symfony::bootstrap::main() {
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
+    symfony::bootstrap::format_composer_keys "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
     symfony::bootstrap::remove_composer_files "${install_dir}"
 }
 [[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::main
@@ -476,6 +566,8 @@ fi
 
 # ─── Imports ──────────────────────────────────────────────────────────────────
 
+# shellcheck source=docker.sh
+source "${PROJECT_ROOT}/lib/docker.sh"
 # shellcheck source=exit-codes.sh
 source "${PROJECT_ROOT}/lib/exit-codes.sh"
 # shellcheck source=output.sh
