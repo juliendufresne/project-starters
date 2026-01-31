@@ -364,6 +364,7 @@ setup::main::print_summary() {
 #   E_COMPOSER_REQUIRE when Production packages installation failed
 #   E_COMPOSER_REQUIRE_DEV when Development packages installation failed
 #   E_FORMAT_COMPOSER_KEYS when Ordering keys of composer.json according to schema failed
+#   E_DISABLE_FLEX_CONTRIB when Disabling flex community recipes failed
 #   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
 #   E_RECONCILE_DOTENV when Reconciliation of .env file failed
 #   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed

@@ -489,6 +489,64 @@ symfony::bootstrap::format_composer_keys() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::disable_flex_contrib <install-dir>
+#
+# Description:
+#   Disable the extra.symfony.allow-contrib setting from
+#   scaffold/composer.json after all packages are installed so the
+#   final project does not keep contrib recipes enabled permanently.
+#   This is the default config for Symfony projects. Developers must opt-in.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the configuration is removed successfully
+#   E_DISABLE_FLEX_CONTRIB when edit of the composer.json fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_DISABLE_FLEX_CONTRIB (read)
+#
+# Side Effects:
+#   Removes extra.symfony.allow-contrib from scaffold/composer.json
+#
+# Example:
+#   symfony::bootstrap::disable_flex_contrib ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::disable_flex_contrib() {
+    local composer_file
+    local install_dir
+    local output
+    local tmp_file
+
+    output::print_pending 'disabling flex contrib recipes'
+
+    composer_file="${1}/scaffold/composer.json"
+
+    tmp_file="$(mktemp -t symfony-bootstrap.XXXXXXXXXX)"
+
+    if ! output="$(jq --indent 4 '.extra.symfony."allow-contrib" = false' "${composer_file}" 2>&1 >"${tmp_file}")"
+    then
+        output::print_error 'disabling flex contrib recipes' \
+            'unable to set extra.symfony.allow-contrib to false in composer.json; check bellow for output error' \
+            "${output}"
+
+        rm -f "${tmp_file}"
+
+        return "${E_DISABLE_FLEX_CONTRIB}"
+    fi
+
+    mv "${tmp_file}" "${composer_file}"
+
+    output::print_success 'flex contrib recipes disabled'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::disable_flex_contrib
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::remove_composer_files <install-dir>
 #
 # Description:
@@ -540,9 +598,9 @@ symfony::bootstrap::remove_composer_files() {
 #   Orchestrate the Symfony bootstrap phase by installing the
 #   Symfony skeleton, setting its PHP version constraint,
 #   customizing its composer.json, installing the production and
-#   development packages, formatting its composer.json keys and
-#   removing the placeholder composer files inside the installation
-#   directory.
+#   development packages, formatting its composer.json keys,
+#   disabling the Flex contrib recipes and removing the placeholder
+#   composer files inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -555,6 +613,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_REQUIRE when production package install fails
 #   E_COMPOSER_REQUIRE_DEV when dev package install fails
 #   E_FORMAT_COMPOSER_KEYS when formatting of composer.json fails
+#   E_DISABLE_FLEX_CONTRIB when disabling Flex contrib recipes fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
@@ -564,6 +623,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_REQUIRE       (read)
 #   E_COMPOSER_REQUIRE_DEV   (read)
 #   E_COMPOSER_SKELETON      (read)
+#   E_DISABLE_FLEX_CONTRIB   (read)
 #   E_FORMAT_COMPOSER_KEYS   (read)
 #   E_PHP_VERSION            (read)
 #
@@ -575,6 +635,7 @@ symfony::bootstrap::remove_composer_files() {
 #   Installs packages into scaffold/vendor/
 #   Installs dev packages into scaffold/vendor/
 #   Formats the keys of scaffold/composer.json
+#   Disables Flex contrib recipes in scaffold/composer.json
 #   Removes composer.json, composer.lock and vendor/ from the
 #   installation directory
 #
@@ -610,6 +671,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::format_composer_keys "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::disable_flex_contrib "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 

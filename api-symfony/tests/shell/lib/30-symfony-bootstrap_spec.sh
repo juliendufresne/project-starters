@@ -524,6 +524,144 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::disable_flex_contrib
+    # ==========================================================================
+    Describe 'symfony::bootstrap::disable_flex_contrib'
+        input_file_content() { :; }
+        expected_file_content_result() { :; }
+
+        wrapper::symfony::bootstrap::disable_flex_contrib() {
+            local dir
+            local -i exit_status
+
+            if ! command -v jq &>/dev/null
+            then
+                printf 'these tests require jq to be installed\n' >&2
+
+                exit 1
+            fi
+
+            dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+            mkdir -p "${dir}/scaffold"
+            input_file_content > "${dir}/scaffold/composer.json"
+            expected_file_content_result > "${dir}/scaffold/composer.expected.json"
+
+            symfony::bootstrap::disable_flex_contrib "${dir}"
+            exit_status=$?
+
+            if [[ "${exit_status}" -eq 0 ]] && ! diff -q "${dir}/scaffold/composer.expected.json" "${dir}/scaffold/composer.json" &>/dev/null
+            then
+                printf 'composer.json output file differ from expected\n'
+                diff -u "${dir}/scaffold/composer.expected.json" "${dir}/scaffold/composer.json" || true
+            fi
+
+            rm -rf "${dir}"
+
+            return "${exit_status}"
+        }
+
+        It 'shows a successful message when allow-contrib is edited'
+            input_file_content() {
+                cat <<- 'EOF'
+					{
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": true,
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            expected_file_content_result() {
+                cat <<- 'EOF'
+					{
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": false,
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            When call wrapper::symfony::bootstrap::disable_flex_contrib
+            The status should be success
+            The stdout should include 'flex contrib recipes disabled'
+            The stderr should be blank
+        End
+
+        It 'shows a successful message when allow-contrib is added'
+            input_file_content() {
+                cat <<- 'EOF'
+					{
+					    "extra": {
+					        "symfony": {
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            expected_file_content_result() {
+                cat <<- 'EOF'
+					{
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": false,
+					            "require": "8.0.*"
+					        }
+					    }
+					}
+				EOF
+            }
+
+            When call wrapper::symfony::bootstrap::disable_flex_contrib
+            The status should be success
+            The stdout should include 'flex contrib recipes disabled'
+            The stderr should be blank
+        End
+
+        It 'shows a successful message when allow-contrib is added from an empty extra'
+            input_file_content() {
+                cat <<- 'EOF'
+					{}
+				EOF
+            }
+
+            expected_file_content_result() {
+                cat <<- 'EOF'
+					{
+					    "extra": {
+					        "symfony": {
+					            "allow-contrib": false,
+					        }
+					    }
+					}
+				EOF
+            }
+
+            When call wrapper::symfony::bootstrap::disable_flex_contrib
+            The status should be success
+            The stdout should include 'flex contrib recipes disabled'
+            The stderr should be blank
+        End
+
+        It 'fails when symfony::bootstrap::docker_compose_run fails'
+
+            When call symfony::bootstrap::disable_flex_contrib /root/does-not-exist-or-inaccessible
+            The status should equal "${E_DISABLE_FLEX_CONTRIB}"
+            The stdout should include 'disabling flex contrib recipes'
+            The stdout should include 'unable to set extra.symfony.allow-contrib to false in composer.json; check bellow for output error'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::remove_composer_files
     # ==========================================================================
     Describe 'symfony::bootstrap::remove_composer_files'
@@ -591,6 +729,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::install_packages() { :; }
         symfony::bootstrap::install_dev_packages() { :; }
         symfony::bootstrap::format_composer_keys() { :; }
+        symfony::bootstrap::disable_flex_contrib() { :; }
         symfony::bootstrap::remove_composer_files() { :; }
 
         It 'succeeds when every underlying functions succeed'
@@ -650,6 +789,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_FORMAT_COMPOSER_KEYS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::disable_flex_contrib error code when it fails'
+            symfony::bootstrap::disable_flex_contrib() { return "${E_DISABLE_FLEX_CONTRIB}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_DISABLE_FLEX_CONTRIB}"
             The stdout should be blank
             The stderr should be blank
         End
