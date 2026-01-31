@@ -38,15 +38,16 @@ readonly E_COMPOSER_REQUIRE=15         # Production packages installation failed
 readonly E_COMPOSER_REQUIRE_DEV=16     # Development packages installation failed
 readonly E_FORMAT_COMPOSER_KEYS=17     # Ordering keys of composer.json according to schema failed
 readonly E_DISABLE_FLEX_CONTRIB=18     # Disabling flex community recipes failed
+readonly E_BUMP_PACKAGES=19            # Updating composer.json to latest packages patch version failed
 # 40-reconcile.sh
-readonly E_RECONCILE_CLEANUP=19        # Removing some useless scaffold files and directories fail
-readonly E_RECONCILE_DOTENV=20         # Reconciliation of .env file failed
-readonly E_RECONCILE_GITIGNORE=21      # Reconciliation of .gitignore file failed
-readonly E_RECONCILE_MISSING_FILE=22   # Missing an expected generated file
-readonly E_RECONCILE_FILE_DIFFER=23    # Wrong content for a generated file that we want to modify/remove
-readonly E_RECONCILE_CONFLICT=24       # Wrong content for a generated file that was not expected to be generated
+readonly E_RECONCILE_CLEANUP=20        # Removing some useless scaffold files and directories fail
+readonly E_RECONCILE_DOTENV=21         # Reconciliation of .env file failed
+readonly E_RECONCILE_GITIGNORE=22      # Reconciliation of .gitignore file failed
+readonly E_RECONCILE_MISSING_FILE=23   # Missing an expected generated file
+readonly E_RECONCILE_FILE_DIFFER=24    # Wrong content for a generated file that we want to modify/remove
+readonly E_RECONCILE_CONFLICT=25       # Wrong content for a generated file that was not expected to be generated
 # bin/setup
-readonly E_PROJECT_INSTALL=25          # Project setup script failed
+readonly E_PROJECT_INSTALL=26          # Project setup script failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -65,6 +66,7 @@ export E_COMPOSER_REQUIRE
 export E_COMPOSER_REQUIRE_DEV
 export E_FORMAT_COMPOSER_KEYS
 export E_DISABLE_FLEX_CONTRIB
+export E_BUMP_PACKAGES
 export E_RECONCILE_CLEANUP
 export E_RECONCILE_DOTENV
 export E_RECONCILE_GITIGNORE

@@ -662,6 +662,30 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::bump_packages_versions
+    # ==========================================================================
+    Describe 'symfony::bootstrap::bump_packages_versions'
+        symfony::bootstrap::docker_compose_run() { :; }
+
+        It 'shows a successful message on success'
+            When call symfony::bootstrap::bump_packages_versions /not-used
+            The status should be success
+            The stdout should include 'packages bumped to latest patch version'
+            The stderr should be blank
+        End
+
+        It 'returns E_BUMP_PACKAGES when the docker composer command fails'
+            symfony::bootstrap::docker_compose_run() { return 99; }
+
+            When call symfony::bootstrap::bump_packages_versions /not-used
+            The status should equal "${E_BUMP_PACKAGES}"
+            The stdout should include '$ composer update # failed'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::remove_composer_files
     # ==========================================================================
     Describe 'symfony::bootstrap::remove_composer_files'
@@ -730,6 +754,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::install_dev_packages() { :; }
         symfony::bootstrap::format_composer_keys() { :; }
         symfony::bootstrap::disable_flex_contrib() { :; }
+        symfony::bootstrap::bump_packages_versions() { :; }
         symfony::bootstrap::remove_composer_files() { :; }
 
         It 'succeeds when every underlying functions succeed'
@@ -798,6 +823,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_DISABLE_FLEX_CONTRIB}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::bump_packages_versions error code when it fails'
+            symfony::bootstrap::bump_packages_versions() { return "${E_BUMP_PACKAGES}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_BUMP_PACKAGES}"
             The stdout should be blank
             The stderr should be blank
         End

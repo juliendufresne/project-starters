@@ -547,6 +547,53 @@ symfony::bootstrap::disable_flex_contrib() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::bump_packages_versions <install-dir>
+#
+# Description:
+#   Bump packages versions and ensure composer.lock is up-to-date with the
+#   latest changes we applied.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the configuration is removed successfully
+#   E_BUMP_PACKAGES when the composer config --unset command fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_BUMP_PACKAGES (read)
+#
+# Side Effects:
+#   Removes extra.symfony.allow-contrib from scaffold/composer.json
+#
+# Example:
+#   symfony::bootstrap::bump_packages_versions ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::bump_packages_versions() {
+    local install_dir
+    local output
+
+    output::print_pending 'bump packages versions'
+    install_dir="${1}"
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" composer --working-dir=/app/scaffold update 2>&1)"
+    then
+        output::print_error 'bump packages versions' \
+            '$ composer update # failed' \
+            "${output}"
+
+        return "${E_BUMP_PACKAGES}"
+    fi
+
+    output::print_success 'packages bumped to latest patch version'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::bump_packages_versions
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::remove_composer_files <install-dir>
 #
 # Description:
@@ -599,8 +646,9 @@ symfony::bootstrap::remove_composer_files() {
 #   Symfony skeleton, setting its PHP version constraint,
 #   customizing its composer.json, installing the production and
 #   development packages, formatting its composer.json keys,
-#   disabling the Flex contrib recipes and removing the placeholder
-#   composer files inside the installation directory.
+#   disabling the Flex contrib recipes, bumping the package
+#   versions and removing the placeholder composer files inside
+#   the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -614,11 +662,13 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_REQUIRE_DEV when dev package install fails
 #   E_FORMAT_COMPOSER_KEYS when formatting of composer.json fails
 #   E_DISABLE_FLEX_CONTRIB when disabling Flex contrib recipes fails
+#   E_BUMP_PACKAGES when bumping package versions fails
 #
 # Outputs:
 #   Writes progress and success messages to stdout
 #
 # Globals:
+#   E_BUMP_PACKAGES          (read)
 #   E_COMPOSER_CUSTOMIZATION (read)
 #   E_COMPOSER_REQUIRE       (read)
 #   E_COMPOSER_REQUIRE_DEV   (read)
@@ -636,6 +686,7 @@ symfony::bootstrap::remove_composer_files() {
 #   Installs dev packages into scaffold/vendor/
 #   Formats the keys of scaffold/composer.json
 #   Disables Flex contrib recipes in scaffold/composer.json
+#   Bumps installed packages to their latest patch version
 #   Removes composer.json, composer.lock and vendor/ from the
 #   installation directory
 #
@@ -675,6 +726,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::disable_flex_contrib "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::bump_packages_versions "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
