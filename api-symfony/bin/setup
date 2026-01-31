@@ -284,6 +284,51 @@ setup::main::project_install() {
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main::project_install
 
+#--------------------------------------------------
+# Function:
+#   setup::main::print_summary <install-dir> <domain>
+#
+# Description:
+#   Prints a final summary after a successful setup, showing the install
+#   directory, app URL, and a pointer to the next-steps documentation.
+#
+# Arguments:
+#   <install-dir>  Absolute path to the installed project directory
+#   <domain>       Local development domain (e.g. app.localhost)
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a formatted summary block to stdout
+#
+# Globals:
+#   BOLD  (read)
+#   RESET (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   setup::main::print_summary /srv/myapp myapp.localhost
+#--------------------------------------------------
+setup::main::print_summary() {
+    local domain
+    local install_dir
+
+    install_dir="$1"
+    domain="$2"
+
+    printf '\n'
+    output::print_success 'Setup complete!'
+    printf '\n'
+    printf '  %bDirectory%b   %s\n' "${BOLD}" "${RESET}" "${install_dir}"
+    printf '  %bApp URL%b     https://%s\n' "${BOLD}" "${RESET}" "${domain}"
+    printf '  %bNext steps%b  %s/docs/001-project-setup.md\n' "${BOLD}" "${RESET}" "${install_dir}"
+    printf '\n'
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::print_summary
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -291,10 +336,10 @@ setup::main::project_install() {
 #   setup::main [--domain <domain>] [--help|-h] [--] <install-dir>
 #
 # Description:
-#   Entry point of the setup script. Parses command-line arguments and
-#   dispatches based on the result; on success, runs the prerequisites
-#   check before any other work. --help short-circuits to a successful
-#   exit; any other failure propagates its status to the caller.
+#   Entry point of the setup script. Orchestrates the full setup
+#   sequence: parse arguments, check prerequisites, initialize the
+#   project, run the project install via `make install`, install Symfony
+#   and dependencies, reconcile scaffold files, and start Docker.
 #
 # Arguments:
 #   --domain <domain>  Local development domain (default: app.localhost)
@@ -328,17 +373,14 @@ setup::main::project_install() {
 #   E_PROJECT_INSTALL when Project setup script failed
 #
 # Outputs:
-#   Writes stage headers and progress messages to stdout via requirements::main
-#   Delegates argument error output to setup::main::parse_args
+#   Writes stage headers, progress and success messages to stdout
+#   Calls setup::main::print_summary to display final summary on success
 #
 # Globals:
-#   E_ARGS                  (read)
-#   E_DOCKER_DOWN           (read)
-#   E_DOCKERFILE            (read)
-#   E_HELP                  (read)
-#   E_PROJECT_INSTALL       (read)
-#   E_SOFTWARE_REQUIREMENTS (read)
-#   E_SUCCESS               (read)
+#   DOMAIN            (read)
+#   INSTALL_DIR       (read)
+#   PROJECT_ROOT      (read)
+#   E_PROJECT_INSTALL (read)
 #
 # Side Effects:
 #   Runs requirements::main to check host prerequisites
@@ -346,6 +388,7 @@ setup::main::project_install() {
 #   Runs symfony::bootstrap::main to install the Symfony skeleton inside the install dir
 #   Runs reconcile::main to reconcile scaffold with committed versions inside the install dir
 #   Runs setup::main::project_install to run the project's make install target
+#   Runs setup::main::print_summary to print the final setup summary
 #
 # Example:
 #   setup::main --domain myapp.localhost ../new-project-dir
@@ -388,6 +431,7 @@ setup::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     setup::main::project_install || return "${E_PROJECT_INSTALL}"
+    setup::main::print_summary "${INSTALL_DIR}" "${DOMAIN}"
 }
 [[ -v TEST_FLAG ]] || readonly -f setup::main
 

@@ -397,6 +397,7 @@ Describe 'bin/setup'
         symfony::bootstrap::main() { :; }
         reconcile::main() { :; }
         setup::main::project_install() { :; }
+        setup::main::print_summary() { :; }
 
         It 'succeeds when all underlying functions succeed'
             When call setup::main
@@ -465,6 +466,36 @@ Describe 'bin/setup'
             When call setup::main
             The status should equal "${E_PROJECT_INSTALL}"
             The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # setup::main::print_summary
+    # ==========================================================================
+    Describe 'setup::main::print_summary'
+
+        output::print_success() { :; }
+
+        It 'includes the install directory in stdout'
+            When call setup::main::print_summary '/srv/myapp' 'myapp.localhost'
+            The status should be success
+            The stdout should include '/srv/myapp'
+            The stderr should be blank
+        End
+
+        It 'includes the app URL with https scheme in stdout'
+            When call setup::main::print_summary '/srv/myapp' 'myapp.localhost'
+            The status should be success
+            The stdout should include 'https://myapp.localhost'
+            The stderr should be blank
+        End
+
+        It 'includes the next steps doc path in stdout'
+            When call setup::main::print_summary '/srv/myapp' 'myapp.localhost'
+            The status should be success
+            The stdout should include '/srv/myapp/docs/001-project-setup.md'
             The stderr should be blank
         End
 
