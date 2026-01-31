@@ -40,8 +40,8 @@ up: ## Build image if needed, start Traefik (if needed) and app development serv
 		printf 'Starting Traefik…\n'; \
 		docker compose -f ops/docker/traefik/compose.yaml up -d; \
 	fi
-	@$(call log, $(COMPOSE_WITH_ENV_FILES) up -d)
-	@$(COMPOSE_WITH_ENV_FILES) up -d
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) --profile dev up -d)
+	@$(COMPOSE_WITH_ENV_FILES) --profile dev up -d
 
 # Sentinel file recording the last successful container (re)creation.
 # Lives under var/ (gitignored) so Make can compare its mtime against the
@@ -74,8 +74,8 @@ $(UP_ENSURE_STAMP): $(UP_ENSURE_DEPS)
 
 .PHONY: down
 down: ## Stop and remove app containers (Traefik continues running)
-	@$(call log, $(COMPOSE_WITH_ENV_FILES) down -v)
-	@$(COMPOSE_WITH_ENV_FILES) down -v
+	@$(call log, $(COMPOSE_WITH_ENV_FILES) --profile dev down -v)
+	@$(COMPOSE_WITH_ENV_FILES) --profile dev down -v
 
 .PHONY: restart
 restart: down composer-install up ## Rebuild image, reinstall packages, and recreate containers (use after image changes)

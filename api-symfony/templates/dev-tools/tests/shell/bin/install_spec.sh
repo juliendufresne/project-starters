@@ -447,6 +447,189 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::configure::postgres_port
+    # ==========================================================================
+    Describe 'install::configure::postgres_port'
+        ss() { :; }
+        docker() { :; }
+
+        It 'fails when POSTGRES_PORT is missing from ops/docker/.env'
+            wrapper::install::configure::postgres_port() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'DOMAIN=example.localhost\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::postgres_port
+                exit_status=$?
+
+                if [[ -f "${tmp_dir}/ops/docker/.env.local" ]]
+                then
+                    cat "${tmp_dir}/ops/docker/.env.local"
+                else
+                    printf '.env.local does not exist\n'
+                fi
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::postgres_port
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'missing POSTGRES_PORT definition in ops/docker/.env'
+            The stdout should include '.env.local does not exist'
+            The stderr should be blank
+        End
+
+        It 'configures the default POSTGRES_PORT when it is available'
+            wrapper::install::configure::postgres_port() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                install::configure::env_local_variable() {
+                    printf 'configure %s=%s\n' "$1" "$2"
+                }
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'POSTGRES_PORT=5432\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::postgres_port
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::postgres_port
+            The status should be success
+            The stdout should include 'configure POSTGRES_PORT=5432'
+            The stderr should be blank
+        End
+
+        It 'configures the next available POSTGRES_PORT when the default port is used'
+            ss() { printf 'LISTEN 0 4096 127.0.0.1:5432 0.0.0.0:*\n'; }
+
+            wrapper::install::configure::postgres_port() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                install::configure::env_local_variable() {
+                    printf 'configure %s=%s\n' "$1" "$2"
+                }
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'POSTGRES_PORT=5432\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::postgres_port
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::postgres_port
+            The status should be success
+            The stdout should include 'configure POSTGRES_PORT=5433'
+            The stderr should be blank
+        End
+
+        It 'skips ports already published by docker containers'
+            docker() {
+                [[ "$1" == 'ps' ]] || return 0
+                printf '0.0.0.0:5432->5432/tcp\n'
+                printf '0.0.0.0:5433->5432/tcp\n'
+            }
+
+            wrapper::install::configure::postgres_port() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                install::configure::env_local_variable() {
+                    printf 'configure %s=%s\n' "$1" "$2"
+                }
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'POSTGRES_PORT=5432\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::postgres_port
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::postgres_port
+            The status should be success
+            The stdout should include 'configure POSTGRES_PORT=5434'
+            The stderr should be blank
+        End
+
+        It 'fails when POSTGRES_PORT configuration fails'
+            wrapper::install::configure::postgres_port() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellcheck-install.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT}"
+                PROJECT_ROOT="${tmp_dir}"
+
+                install::configure::env_local_variable() {
+                    printf 'configure %s=%s\n' "$1" "$2"
+
+                    return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+                }
+
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'POSTGRES_PORT=5432\n' > "${tmp_dir}/ops/docker/.env"
+
+                install::configure::postgres_port
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::install::configure::postgres_port
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'configure POSTGRES_PORT=5432'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::configure::generate_tls_cert
     # ==========================================================================
     Describe 'install::configure::generate_tls_cert'
@@ -784,6 +967,7 @@ Describe 'dev-tools/bin/install'
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
         install::configure::domain() { printf 'install::configure::domain called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
+        install::configure::postgres_port() { printf 'install::configure::postgres_port called\n'; }
         install::configure::generate_tls_cert() { printf 'install::configure::generate_tls_cert called\n'; }
         install::docker::check_reachability() { printf 'install::docker::check_reachability called\n'; }
         install::docker::traefik() { printf 'install::docker::traefik called\n'; }
@@ -802,6 +986,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
@@ -825,6 +1010,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::domain called'
             The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
@@ -847,6 +1033,30 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::postgres_port called'
+            The stdout should not include 'install::configure::generate_tls_cert called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
+            The stdout should not include 'install::app::launch called'
+            The stderr should be blank
+        End
+
+        It 'fails when it could not configure postgres port'
+            install::configure::postgres_port() { printf 'install::configure::postgres_port called\n'; return ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
@@ -869,6 +1079,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should not include 'Building Docker images'
             The stdout should not include 'install::docker::check_reachability called'
@@ -891,6 +1102,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -913,6 +1125,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -935,6 +1148,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -957,6 +1171,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -979,6 +1194,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -1001,6 +1217,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -1023,6 +1240,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -1045,6 +1263,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'
@@ -1065,6 +1284,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
             The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
             The stdout should include 'Building Docker images'
             The stdout should include 'install::docker::check_reachability called'

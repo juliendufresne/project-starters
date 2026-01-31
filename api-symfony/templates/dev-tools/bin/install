@@ -295,6 +295,75 @@ install::configure::host_ids() {
 
 #--------------------------------------------------
 # Function:
+#   install::configure::postgres_port
+#
+# Description:
+#   Find an available PostgreSQL host port and write POSTGRES_PORT to
+#   ops/docker/.env.local when it differs from the default value.
+#   Removes the local override when the default port can be used.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a progress message to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May write, update, or remove POSTGRES_PORT in
+#   ${PROJECT_ROOT}/ops/docker/.env.local
+#
+# Example:
+#   install::configure::postgres_port
+#--------------------------------------------------
+install::configure::postgres_port() {
+    local env_file
+    local env_port
+    local -i port
+
+    output::print_pending 'searching for a port available for postgres'
+
+    env_file="${PROJECT_ROOT}/ops/docker/.env"
+    local_env_file="${PROJECT_ROOT}/ops/docker/.env.local"
+
+    env_port="$(
+        set -a
+        # shellcheck source=/dev/null
+        [[ ! -f "${env_file}" ]] || source "${env_file}"
+        set +a
+
+        printf '%s' "${POSTGRES_PORT:-}"
+    )"
+
+    if [[ -z "${env_port}" ]]
+    then
+        output::print_error 'searching for a port available for postgres' 'missing POSTGRES_PORT definition in ops/docker/.env'
+
+        return "${E_INSTALL_CUSTOMIZE_DOCKER_ENV}"
+    fi
+
+    port="${env_port}"
+
+    # find available port
+    while ss -tlnH 2>/dev/null | awk '{print $4}' | grep -qE ":${port}$" || \
+          docker ps --format '{{.Ports}}' 2>/dev/null | grep -qE "(^|,\s*)[0-9.]*:${port}->"
+    do
+        port=$((port + 1))
+    done
+
+    output::print_success "Postgres port found (${port})"
+
+    install::configure::env_local_variable POSTGRES_PORT "${port}"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::postgres_port
+
+#--------------------------------------------------
+# Function:
 #   install::configure::generate_tls_cert
 #
 # Description:
@@ -782,6 +851,7 @@ install::main() {
     fi
 
     install::configure::host_ids || return $?
+    install::configure::postgres_port || return $?
     install::configure::generate_tls_cert || return $?
 
     output::print_stage '🐳' 'Building Docker images'
