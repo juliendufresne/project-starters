@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+imports:
+  - { resource: 'services/autoregister.yaml' }
+
+parameters: {}
