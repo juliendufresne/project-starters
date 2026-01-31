@@ -283,6 +283,62 @@ symfony::bootstrap::customize_composer() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::install_packages <install-dir>
+#
+# Description:
+#   Install production Composer packages into the scaffold project
+#   via docker compose run. Installs the Lexik JWT authentication
+#   bundle.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when all packages are installed successfully
+#   E_COMPOSER_REQUIRE when composer require fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_COMPOSER_REQUIRE (read)
+#
+# Side Effects:
+#   Modifies scaffold/composer.json and scaffold/composer.lock
+#   Installs packages into scaffold/vendor/
+#
+# Example:
+#   symfony::bootstrap::install_packages ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::install_packages() {
+    local -a command_args
+    local install_dir
+    local output
+
+    output::print_pending 'installing main packages'
+
+    install_dir="$1"
+    command_args=()
+    command_args+=('composer' '--working-dir=/app/scaffold')
+    command_args+=('require' '--no-interaction')
+    # packages list
+    command_args+=('lexik/jwt-authentication-bundle')
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
+    then
+        output::print_error 'installing main packages' \
+            'unable to install packages. Check output below' \
+            "${output}"
+
+        return "${E_COMPOSER_REQUIRE}"
+    fi
+
+    output::print_success 'main composer packages installed'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::install_packages
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::install_dev_packages <install-dir>
 #
 # Description:
@@ -483,9 +539,10 @@ symfony::bootstrap::remove_composer_files() {
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
 #   Symfony skeleton, setting its PHP version constraint,
-#   customizing its composer.json, installing the development
-#   packages, formatting its composer.json keys and removing the
-#   placeholder composer files inside the installation directory.
+#   customizing its composer.json, installing the production and
+#   development packages, formatting its composer.json keys and
+#   removing the placeholder composer files inside the installation
+#   directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -495,6 +552,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_SKELETON when the Symfony skeleton install fails
 #   E_PHP_VERSION when PHP version detection or constraint config fails
 #   E_COMPOSER_CUSTOMIZATION when customization of composer.json fails
+#   E_COMPOSER_REQUIRE when production package install fails
 #   E_COMPOSER_REQUIRE_DEV when dev package install fails
 #   E_FORMAT_COMPOSER_KEYS when formatting of composer.json fails
 #
@@ -503,6 +561,7 @@ symfony::bootstrap::remove_composer_files() {
 #
 # Globals:
 #   E_COMPOSER_CUSTOMIZATION (read)
+#   E_COMPOSER_REQUIRE       (read)
 #   E_COMPOSER_REQUIRE_DEV   (read)
 #   E_COMPOSER_SKELETON      (read)
 #   E_FORMAT_COMPOSER_KEYS   (read)
@@ -513,6 +572,7 @@ symfony::bootstrap::remove_composer_files() {
 #   installation directory
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
+#   Installs packages into scaffold/vendor/
 #   Installs dev packages into scaffold/vendor/
 #   Formats the keys of scaffold/composer.json
 #   Removes composer.json, composer.lock and vendor/ from the
@@ -538,6 +598,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::customize_composer "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::install_packages "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 

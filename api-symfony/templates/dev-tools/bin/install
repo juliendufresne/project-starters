@@ -611,6 +611,56 @@ install::app::fix_code_before_start() {
 
 #--------------------------------------------------
 # Function:
+#   install::app::generate_jwt_keys
+#
+# Description:
+#   Generates the RSA key pair used by LexikJWTAuthenticationBundle.
+#   Skips generation when config/jwt/private.pem already exists (idempotent).
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 on success or when keys already exist
+#   E_INSTALL_JWT_KEYS when key generation fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Creates config/jwt/private.pem and config/jwt/public.pem
+#
+# Example:
+#   install::app::generate_jwt_keys
+#--------------------------------------------------
+install::app::generate_jwt_keys() {
+    local output
+
+    if [[ -f "${PROJECT_ROOT}/config/jwt/private.pem" ]]
+    then
+        output::print_success 'JWT key pair already exists'
+
+        return 0
+    fi
+
+    output::print_pending 'generating JWT key pair'
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory jwt-keys 2>&1)"
+    then
+        output::print_error 'generating JWT key pair' 'failed to generate JWT key pair' "${output}"
+
+        return "${E_INSTALL_JWT_KEYS}"
+    fi
+
+    output::print_success 'JWT key pair generated'
+}
+[[ -v TEST_FLAG ]] || readonly -f install::app::generate_jwt_keys
+
+#--------------------------------------------------
+# Function:
 #   install::app::launch
 #
 # Description:
@@ -667,7 +717,8 @@ install::app::launch() {
 #   reachable, ensures the shared Traefik reverse proxy is running,
 #   builds the project Docker image, installs the project's PHP
 #   dependencies via Composer, runs the code fixers over the
-#   generated code, then starts the project's Docker containers.
+#   generated code, generates the JWT key pair, then starts the
+#   project's Docker containers.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -685,6 +736,7 @@ install::app::launch() {
 #   E_INSTALL_APP_IMAGE when the Docker image build fails
 #   E_INSTALL_DEV_TOOLS_IMAGE when the dev-tools image build fails
 #   E_INSTALL_COMPOSER when composer install fails
+#   E_INSTALL_JWT_KEYS when JWT key generation fails
 #   E_INSTALL_LAUNCH when the app containers fail to start
 #
 # Outputs:
@@ -704,6 +756,7 @@ install::app::launch() {
 #   Builds the dev-tools Docker image
 #   Populates vendor/ inside the project volume
 #   May reformat source files via make fix-prettier
+#   Generates the JWT key pair
 #   Starts the Docker containers for the project
 #
 # Example:
@@ -742,6 +795,7 @@ install::main() {
 
     install::app::composer_install || return $?
     install::app::fix_code_before_start || true
+    install::app::generate_jwt_keys || return $?
     install::app::launch || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main

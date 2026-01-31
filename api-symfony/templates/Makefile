@@ -30,7 +30,7 @@ install: ## Set up the project (run once after cloning). Custom domain: make ins
 .PHONY: clean
 clean: down ## Remove all generated files
 	@for dir in var vendor; do if [ -d "$${dir}" ]; then printf 'Removing %s/ … ' "$${dir}"; rm -rf "$${dir}"; printf 'done\n'; fi; done
-	@for file in ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
+	@for file in config/jwt/private.pem config/jwt/public.pem ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
 
 ##@ ── Containers ──────────────────────────────────────────────────────────────
 
@@ -268,6 +268,16 @@ vendor/autoload.php: composer.lock
 	@# Note: even if composer says it write the file, the filesystem might see no
 	@# changes and decides to not change the modify time of the file
 	@touch vendor/autoload.php
+
+.PHONY: jwt-keys
+jwt-keys: ## Generate JWT RSA key pair in config/jwt/ (skips if already present)
+	@$(call log_c, $(COMPOSE_RUN_APP),bin/console lexik:jwt:generate-keypair --skip-if-exists)
+	@$(COMPOSE_RUN_APP) bin/console lexik:jwt:generate-keypair --skip-if-exists
+
+# Not .PHONY — Make uses these files' timestamps to skip keypair generation when already present
+config/jwt/private.pem config/jwt/public.pem &:
+	@$(call log_c, $(COMPOSE_RUN_APP),bin/console lexik:jwt:generate-keypair)
+	@$(COMPOSE_RUN_APP) bin/console lexik:jwt:generate-keypair
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 

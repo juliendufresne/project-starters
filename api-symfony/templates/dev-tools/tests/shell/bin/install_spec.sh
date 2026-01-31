@@ -706,6 +706,47 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::app::generate_jwt_keys
+    # ==========================================================================
+    Describe 'install::app::generate_jwt_keys'
+
+        It 'skips generation when private.pem already exists'
+            PROJECT_ROOT="$(mktemp -d)"
+            mkdir -p "${PROJECT_ROOT}/config/jwt"
+            touch "${PROJECT_ROOT}/config/jwt/private.pem"
+
+            When call install::app::generate_jwt_keys
+            The status should be success
+            The stdout should include 'JWT key pair already exists'
+            The stdout should not include 'generating'
+            The stderr should be blank
+        End
+
+        It 'fails when make jwt-keys fails'
+            PROJECT_ROOT="$(mktemp -d)"
+            make() { return 1; }
+
+            When call install::app::generate_jwt_keys
+            The status should equal ${E_INSTALL_JWT_KEYS}
+            The stdout should include 'generating JWT key pair'
+            The stdout should include 'failed to generate JWT key pair'
+            The stderr should be blank
+        End
+
+        It 'succeeds when make jwt-keys succeeds'
+            PROJECT_ROOT="$(mktemp -d)"
+            make() { :; }
+
+            When call install::app::generate_jwt_keys
+            The status should be success
+            The stdout should include 'generating JWT key pair'
+            The stdout should include 'JWT key pair generated'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::app::launch
     # ==========================================================================
     Describe 'install::app::launch'
@@ -750,6 +791,7 @@ Describe 'dev-tools/bin/install'
         install::docker::build_dev_tools_image() { printf 'install::docker::build_dev_tools_image called\n'; }
         install::app::composer_install() { printf 'install::app::composer_install called\n'; }
         install::app::fix_code_before_start() { printf 'install::app::fix_code_before_start called\n'; }
+        install::app::generate_jwt_keys() { printf 'install::app::generate_jwt_keys called\n'; }
         install::app::launch() { printf 'install::app::launch called\n'; }
 
         It 'fails when it could not stop app'
@@ -769,6 +811,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -791,6 +834,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -812,6 +856,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -833,6 +878,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -854,6 +900,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -875,6 +922,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -896,6 +944,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -917,6 +966,7 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'Starting application'
             The stdout should not include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -938,6 +988,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
@@ -959,7 +1010,30 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
+            The stderr should be blank
+        End
+
+        It 'fails when generate_jwt_keys fails'
+            install::app::generate_jwt_keys() { printf 'install::app::generate_jwt_keys called\n'; return ${E_INSTALL_JWT_KEYS}; }
+
+            When call install::main
+            The status should equal ${E_INSTALL_JWT_KEYS}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
+            The stdout should not include 'install::app::launch called'
             The stderr should be blank
         End
 
@@ -980,6 +1054,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
             The stderr should be blank
         End
@@ -999,6 +1074,7 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'Starting application'
             The stdout should include 'install::app::composer_install called'
             The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
             The stderr should be blank
         End
