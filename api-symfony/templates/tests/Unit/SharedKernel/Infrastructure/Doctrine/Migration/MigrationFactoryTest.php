@@ -32,7 +32,7 @@ final class MigrationFactoryTest extends TestCase
 
         $this->logger = self::createStub(LoggerInterface::class);
 
-        $this->migrationClass = (new class($this->connection, $this->logger) extends AbstractMigration {
+        $this->migrationClass = (new class($this->connection, $this->logger, 'public') extends AbstractMigration {
             public function up(Schema $schema): void
             {
             }
@@ -42,7 +42,7 @@ final class MigrationFactoryTest extends TestCase
     #[Test]
     public function itCreatesMigrationInstanceOfTheRequestedClass(): void
     {
-        $factory   = new MigrationFactory($this->connection, $this->logger);
+        $factory   = new MigrationFactory($this->connection, $this->logger, 'public');
         $migration = $factory->createVersion($this->migrationClass);
 
         self::assertInstanceOf($this->migrationClass, $migration);
@@ -51,7 +51,7 @@ final class MigrationFactoryTest extends TestCase
     #[Test]
     public function itCreatesMigrationThatIsInstanceOfDoctrineMigration(): void
     {
-        $factory   = new MigrationFactory($this->connection, $this->logger);
+        $factory   = new MigrationFactory($this->connection, $this->logger, 'public');
         $migration = $factory->createVersion($this->migrationClass);
 
         self::assertSame($this->migrationClass, $migration::class);

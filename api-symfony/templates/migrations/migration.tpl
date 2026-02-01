@@ -20,10 +20,18 @@ final class <className> extends AbstractMigration
     public function up(Schema $schema): void
     {
         <up>
+
+        // Execute raw SQL for schema or data changes that Doctrine does not generate.
+        //$this->addSql(<<<'SQL'
+        //    SQL);
     }
 
     public function down(Schema $schema): void
     {
         <down>
+
+        // Execute raw SQL to undo schema or data changes.
+        //$this->addSql(<<<'SQL'
+        //    SQL);
     }<override>
 }

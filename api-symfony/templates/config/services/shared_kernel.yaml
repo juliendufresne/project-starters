@@ -4,6 +4,8 @@ services:
     autowire: true
     autoconfigure: true
 
-  App\SharedKernel\Infrastructure\Doctrine\Migration\MigrationFactory: ~
+  App\SharedKernel\Infrastructure\Doctrine\Migration\MigrationFactory:
+    arguments:
+      $schema: '%env(DB_SCHEMA)%'
 
 parameters: {}
