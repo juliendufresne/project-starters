@@ -28,12 +28,41 @@ deptrac:
           value: 'ReflectionClass|ReflectionMethod|ReflectionProperty|ReflectionParameter'
 
     # =====================================================
+    # Selective Vendors
+    # =====================================================
+
+    - name: Vendor_Doctrine
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - doctrine/dbal
+            - doctrine/orm
+            - doctrine/persistence
+            - symfony/doctrine-bridge
+            - doctrine/migrations
+
+    - name: Vendor_PSR_Log
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - psr/log
+
+    # =====================================================
     # Shared
     # =====================================================
     - name: SharedKernel_Domain
       collectors:
         - type: directory
           value: src/SharedKernel/Domain/.*
+
+    - name: SharedKernel_Infrastructure
+      collectors:
+        - type: directory
+          value: src/SharedKernel/Infrastructure/.*
 
   ruleset:
     # =====================================================
@@ -130,3 +159,7 @@ deptrac:
     SharedKernel_Domain:
       - PHP_DateTime
       - PHP_Reflection
+
+    SharedKernel_Infrastructure:
+      - Vendor_Doctrine
+      - Vendor_PSR_Log

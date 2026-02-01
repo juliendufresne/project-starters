@@ -16,3 +16,5 @@ parameters:
         - ../src/
         - ../tests/
     treatPhpDocTypesAsCertain: false
+    doctrine:
+        objectManagerLoader: ../tests/object-manager.php

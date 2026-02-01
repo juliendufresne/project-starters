@@ -288,7 +288,7 @@ symfony::bootstrap::customize_composer() {
 # Description:
 #   Install production Composer packages into the scaffold project
 #   via docker compose run. Installs the Lexik JWT authentication
-#   bundle.
+#   bundle and the Symfony ORM pack.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -323,6 +323,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('require' '--no-interaction')
     # packages list
     command_args+=('lexik/jwt-authentication-bundle')
+    command_args+=('symfony/orm-pack')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
     then
@@ -346,8 +347,8 @@ symfony::bootstrap::install_packages() {
 #   via docker compose run. Adds the Deptrac dependency analyzer,
 #   the PHP-CS-Fixer coding standards fixer, the Infection mutation
 #   testing framework, the PHPStan static analyzer with its
-#   PHPUnit, strict-rules and Symfony extensions, and the Symfony
-#   test pack (PHPUnit).
+#   Doctrine, PHPUnit, strict-rules and Symfony extensions, and the
+#   Symfony test pack (PHPUnit).
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -386,6 +387,7 @@ symfony::bootstrap::install_dev_packages() {
     command_args+=('infection/infection')
     command_args+=('phpstan/extension-installer')
     command_args+=('phpstan/phpstan')
+    command_args+=('phpstan/phpstan-doctrine')
     command_args+=('phpstan/phpstan-phpunit')
     command_args+=('phpstan/phpstan-strict-rules')
     command_args+=('phpstan/phpstan-symfony')

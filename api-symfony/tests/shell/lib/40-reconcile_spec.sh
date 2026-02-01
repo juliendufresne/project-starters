@@ -29,13 +29,18 @@ Describe 'lib/40-reconcile.sh'
 
         It 'succeeds when unused scaffold subdirectories are removed'
             create_directories() {
-                mkdir -p "${1}/scaffold/src/Controller" \
+                mkdir -p "${1}/scaffold/migrations" \
+                         "${1}/scaffold/src/Controller" \
+                         "${1}/scaffold/src/Entity" \
+                         "${1}/scaffold/src/Repository" \
                          "${1}/scaffold/var"
             }
 
             When call wrapper::reconcile::cleanup_scaffold
             The status should be success
             The stdout should not include 'Controller'
+            The stdout should not include 'Entity'
+            The stdout should not include 'Repository'
             The stdout should not include 'var'
             The stdout should include 'removed unused scaffold directories'
             The stderr should be blank

@@ -29,7 +29,8 @@ set -euo pipefail
 #   E_RECONCILE_CLEANUP (read)
 #
 # Side Effects:
-#   Removes scaffold/src/Controller and scaffold/var directories
+#   Removes scaffold/src/Controller, scaffold/src/Entity,
+#   scaffold/src/Repository and scaffold/var directories
 #
 # Example:
 #   reconcile::cleanup_scaffold "~/my-new-project"
@@ -42,7 +43,10 @@ reconcile::cleanup_scaffold() {
     install_dir="$1"
     directories=()
 
+    directories+=("${install_dir}/scaffold/migrations") # doctrine/migration-bundle
     directories+=("${install_dir}/scaffold/src/Controller")
+    directories+=("${install_dir}/scaffold/src/Entity")
+    directories+=("${install_dir}/scaffold/src/Repository")
     directories+=("${install_dir}/scaffold/var")
 
     if ! output="$(rm -r "${directories[@]}" 2>&1)"
