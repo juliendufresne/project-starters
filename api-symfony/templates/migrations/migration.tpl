@@ -21,16 +21,20 @@ final class <className> extends AbstractMigration
     {
         <up>
 
-        // Execute raw SQL for schema or data changes that Doctrine does not generate.
+        // 1. Execute raw SQL for schema or data changes that Doctrine does not generate.
         //$this->addSql(<<<'SQL'
         //    SQL);
+        // 2. Activate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+        //$this->enableRowLevelSecurity('table');
     }
 
     public function down(Schema $schema): void
     {
         <down>
 
-        // Execute raw SQL to undo schema or data changes.
+        // 1. Deactivate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+        //$this->disableRowLevelSecurity('table');
+        // 2. Execute raw SQL to undo schema or data changes.
         //$this->addSql(<<<'SQL'
         //    SQL);
     }<override>

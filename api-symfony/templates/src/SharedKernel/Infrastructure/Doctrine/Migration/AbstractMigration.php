@@ -39,4 +39,14 @@ abstract class AbstractMigration extends DoctrineMigration
 
         parent::addSql($sql, $params, $types);
     }
+
+    protected function enableRowLevelSecurity(string $table): void
+    {
+        $this->addSql(\sprintf('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', $table));
+    }
+
+    protected function disableRowLevelSecurity(string $table): void
+    {
+        $this->addSql(\sprintf('ALTER TABLE %s DISABLE ROW LEVEL SECURITY', $table));
+    }
 }

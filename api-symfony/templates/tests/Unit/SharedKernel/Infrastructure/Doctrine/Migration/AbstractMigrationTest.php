@@ -31,11 +31,21 @@ final class AbstractMigrationTest extends TestCase
         $this->logger = self::createStub(LoggerInterface::class);
     }
 
-    private function makeMigration(string $schema = 'public'): AbstractMigration
+    private function makeMigration(string $schema = 'public'): AbstractMigration&GrantProxy
     {
-        return new class($this->connection, $this->logger, $schema) extends AbstractMigration {
+        return new class($this->connection, $this->logger, $schema) extends AbstractMigration implements GrantProxy {
             public function up(Schema $schema): void
             {
+            }
+
+            public function callEnableRowLevelSecurity(string $table): void
+            {
+                $this->enableRowLevelSecurity($table);
+            }
+
+            public function callDisableRowLevelSecurity(string $table): void
+            {
+                $this->disableRowLevelSecurity($table);
             }
         };
     }
@@ -182,5 +192,37 @@ final class AbstractMigrationTest extends TestCase
         );
 
         self::assertSame(['SELECT * FROM mypublic.users'], $statements);
+    }
+
+    // -------------------------------------------------------------------------
+    // enableRowLevelSecurity / disableRowLevelSecurity
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itEnablesRowLevelSecurity(): void
+    {
+        $migration = $this->makeMigration();
+        $migration->callEnableRowLevelSecurity('users');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['ALTER TABLE users ENABLE ROW LEVEL SECURITY'], $statements);
+    }
+
+    #[Test]
+    public function itDisablesRowLevelSecurity(): void
+    {
+        $migration = $this->makeMigration();
+        $migration->callDisableRowLevelSecurity('users');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['ALTER TABLE users DISABLE ROW LEVEL SECURITY'], $statements);
     }
 }
