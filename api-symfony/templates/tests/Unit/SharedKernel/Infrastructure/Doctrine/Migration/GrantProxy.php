@@ -4,9 +4,23 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\SharedKernel\Infrastructure\Doctrine\Migration;
 
+use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyType;
+
 interface GrantProxy
 {
     public function callEnableRowLevelSecurity(string $table): void;
 
     public function callDisableRowLevelSecurity(string $table): void;
+
+    public function callCreatePolicy(
+        string $table,
+        string $policy,
+        RlsPolicyType $type,
+        RlsPolicyCommand $command,
+        ?string $usingExpression = null,
+        ?string $checkExpression = null,
+    ): void;
+
+    public function callDropPolicy(string $table, string $policy): void;
 }

@@ -6,7 +6,10 @@ namespace App\Tests\Unit\SharedKernel\Infrastructure\Doctrine\Migration;
 
 use App\SharedKernel\Infrastructure\Doctrine\Migration\AbstractMigration;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\ForbiddenSearchPathModification;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\PolicyNameTooLong;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\SchemaQualifiedIdentifier;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
@@ -31,9 +34,9 @@ final class AbstractMigrationTest extends TestCase
         $this->logger = self::createStub(LoggerInterface::class);
     }
 
-    private function makeMigration(string $schema = 'public'): AbstractMigration&GrantProxy
+    private function makeMigration(string $appUser, string $schema = 'public'): AbstractMigration&GrantProxy
     {
-        return new class($this->connection, $this->logger, $schema) extends AbstractMigration implements GrantProxy {
+        return new class($this->connection, $this->logger, $appUser, $schema) extends AbstractMigration implements GrantProxy {
             public function up(Schema $schema): void
             {
             }
@@ -47,6 +50,22 @@ final class AbstractMigrationTest extends TestCase
             {
                 $this->disableRowLevelSecurity($table);
             }
+
+            public function callCreatePolicy(
+                string $table,
+                string $policy,
+                RlsPolicyType $type,
+                RlsPolicyCommand $command,
+                ?string $usingExpression = null,
+                ?string $checkExpression = null,
+            ): void {
+                $this->createPolicy($table, $policy, $type, $command, $usingExpression, $checkExpression);
+            }
+
+            public function callDropPolicy(string $table, string $policy): void
+            {
+                $this->dropPolicy($table, $policy);
+            }
         };
     }
 
@@ -57,7 +76,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnSetSearchPathLowercase(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(ForbiddenSearchPathModification::class);
 
@@ -67,7 +86,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnSetSearchPathUppercase(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(ForbiddenSearchPathModification::class);
 
@@ -77,7 +96,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnSetSearchPathMixedCase(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(ForbiddenSearchPathModification::class);
 
@@ -87,7 +106,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itDoesNotThrowOnNormalSql(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
         $migration->addSql('CREATE TABLE users (id INT PRIMARY KEY)');
 
         $statements = array_map(
@@ -105,7 +124,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnUnquotedSchemaQualifier(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(SchemaQualifiedIdentifier::class);
 
@@ -115,7 +134,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnDoubleQuotedSchemaUnquotedTable(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(SchemaQualifiedIdentifier::class);
 
@@ -125,7 +144,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnDoubleQuotedSchemaAndTable(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
 
         $this->expectException(SchemaQualifiedIdentifier::class);
 
@@ -135,7 +154,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnNonDefaultSchemaQualifier(): void
     {
-        $migration = $this->makeMigration('preview_1');
+        $migration = $this->makeMigration('app_user', 'preview_1');
 
         $this->expectException(SchemaQualifiedIdentifier::class);
 
@@ -145,7 +164,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itThrowsOnSchemaWithSpecialCharacters(): void
     {
-        $migration = $this->makeMigration('previ$w_1');
+        $migration = $this->makeMigration('app_user', 'previ$w_1');
 
         $this->expectException(SchemaQualifiedIdentifier::class);
 
@@ -155,7 +174,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itDoesNotThrowWhenSchemaNameAppearsWithoutDot(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
         $migration->addSql('SELECT public_id FROM users');
 
         $statements = array_map(
@@ -169,7 +188,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itDoesNotThrowWhenDifferentSchemaIsUsed(): void
     {
-        $migration = $this->makeMigration('preview_1');
+        $migration = $this->makeMigration('app_user', 'preview_1');
         $migration->addSql('SELECT * FROM public.users');
 
         $statements = array_map(
@@ -183,7 +202,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itDoesNotThrowWhenSchemaNameIsSubstringOfIdentifier(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
         $migration->addSql('SELECT * FROM mypublic.users');
 
         $statements = array_map(
@@ -201,7 +220,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itEnablesRowLevelSecurity(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
         $migration->callEnableRowLevelSecurity('users');
 
         $statements = array_map(
@@ -215,7 +234,7 @@ final class AbstractMigrationTest extends TestCase
     #[Test]
     public function itDisablesRowLevelSecurity(): void
     {
-        $migration = $this->makeMigration();
+        $migration = $this->makeMigration('app_user');
         $migration->callDisableRowLevelSecurity('users');
 
         $statements = array_map(
@@ -224,5 +243,190 @@ final class AbstractMigrationTest extends TestCase
         );
 
         self::assertSame(['ALTER TABLE users DISABLE ROW LEVEL SECURITY'], $statements);
+    }
+
+    // -------------------------------------------------------------------------
+    // createPolicy
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itCreatesPolicyWithNoExpressions(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callCreatePolicy('users', 'read', RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::SELECT);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ['CREATE POLICY app_user_read ON public.users AS RESTRICTIVE FOR SELECT TO app_user'],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itCreatesPolicyWithPermissiveType(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callCreatePolicy('users', 'read', RlsPolicyType::PERMISSIVE, RlsPolicyCommand::SELECT);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ['CREATE POLICY app_user_read ON public.users AS PERMISSIVE FOR SELECT TO app_user'],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itCreatesPolicyWithUsingExpressionOnly(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callCreatePolicy('users', 'read', RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::SELECT, 'tenant_id = current_setting(\'app.tenant_id\')::uuid');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ["CREATE POLICY app_user_read ON public.users AS RESTRICTIVE FOR SELECT TO app_user USING (tenant_id = current_setting('app.tenant_id')::uuid)"],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itCreatesPolicyWithCheckExpressionOnly(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callCreatePolicy('users', 'insert', RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::INSERT, null, 'tenant_id = current_setting(\'app.tenant_id\')::uuid');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ["CREATE POLICY app_user_insert ON public.users AS RESTRICTIVE FOR INSERT TO app_user WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid)"],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itCreatesPolicyWithBothExpressions(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callCreatePolicy('users', 'update', RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::UPDATE, 'tenant_id = current_setting(\'app.tenant_id\')::uuid', 'tenant_id = current_setting(\'app.tenant_id\')::uuid');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ["CREATE POLICY app_user_update ON public.users AS RESTRICTIVE FOR UPDATE TO app_user USING (tenant_id = current_setting('app.tenant_id')::uuid) WITH CHECK (tenant_id = current_setting('app.tenant_id')::uuid)"],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itCreatePolicyWithNameOf63Bytes(): void
+    {
+        $migration      = $this->makeMigration('app_role');
+        $longPolicyName = str_repeat('a', 63 - \strlen('app_user_'));
+
+        $migration->callCreatePolicy('users', $longPolicyName, RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::SELECT);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ["CREATE POLICY app_user_{$longPolicyName} ON public.users AS RESTRICTIVE FOR SELECT TO app_role"],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itThrowsWhenCreatePolicyReceivesSchemaQualifiedTable(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(SchemaQualifiedIdentifier::class);
+
+        $migration->callCreatePolicy('public.users', 'read', RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::SELECT);
+    }
+
+    #[Test]
+    public function itThrowsWhenCreatePolicyNameExceeds63Bytes(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(PolicyNameTooLong::class);
+
+        $migration->callCreatePolicy('users', str_repeat('a', 60), RlsPolicyType::RESTRICTIVE, RlsPolicyCommand::SELECT);
+    }
+
+    // -------------------------------------------------------------------------
+    // dropPolicy
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itDropsPolicy(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callDropPolicy('users', 'read');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['DROP POLICY IF EXISTS app_user_read ON public.users'], $statements);
+    }
+
+    #[Test]
+    public function itDropsPolicyWithNameOf63Bytes(): void
+    {
+        $migration      = $this->makeMigration('app_role');
+        $longPolicyName = str_repeat('a', 63 - \strlen('app_user_'));
+
+        $migration->callDropPolicy('users', $longPolicyName);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            ["DROP POLICY IF EXISTS app_user_{$longPolicyName} ON public.users"],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itThrowsWhenDropPolicyReceivesSchemaQualifiedTable(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(SchemaQualifiedIdentifier::class);
+
+        $migration->callDropPolicy('public.users', 'read');
+    }
+
+    #[Test]
+    public function itThrowsWhenDropPolicyNameExceeds63Bytes(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(PolicyNameTooLong::class);
+
+        $migration->callDropPolicy('users', str_repeat('a', 60));
     }
 }

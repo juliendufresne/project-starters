@@ -26,15 +26,19 @@ final class <className> extends AbstractMigration
         //    SQL);
         // 2. Activate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
         //$this->enableRowLevelSecurity('table');
+        // 3. Create one or more policies that restricts access to rows based on the app user's role.
+        //$this->createPolicy('table', 'policy', RlsPolicyType::SELECT, RlsPolicyCommand::MATCH, 'user_id = current_user');
     }
 
     public function down(Schema $schema): void
     {
         <down>
 
-        // 1. Deactivate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+        // 1. Revoke a policy that restricts access to rows based on the app user's role.
+        //$this->dropPolicy('table', 'policy');
+        // 2. Deactivate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
         //$this->disableRowLevelSecurity('table');
-        // 2. Execute raw SQL to undo schema or data changes.
+        // 3. Execute raw SQL to undo schema or data changes.
         //$this->addSql(<<<'SQL'
         //    SQL);
     }<override>
