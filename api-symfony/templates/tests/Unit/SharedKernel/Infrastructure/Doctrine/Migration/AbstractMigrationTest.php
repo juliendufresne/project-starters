@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\SharedKernel\Infrastructure\Doctrine\Migration;
 
 use App\SharedKernel\Infrastructure\Doctrine\Migration\AbstractMigration;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\ColumnPrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\ForbiddenSearchPathModification;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\InvalidColumnPrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\PolicyNameTooLong;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\SchemaQualifiedIdentifier;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
@@ -65,6 +67,16 @@ final class AbstractMigrationTest extends TestCase
             public function callDropPolicy(string $table, string $policy): void
             {
                 $this->dropPolicy($table, $policy);
+            }
+
+            public function callGrantColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void
+            {
+                $this->grantColumnLevelPrivilegesOnTable($table, $columnPrivileges);
+            }
+
+            public function callRevokeColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void
+            {
+                $this->revokeColumnLevelPrivilegesOnTable($table, $columnPrivileges);
             }
         };
     }
@@ -428,5 +440,125 @@ final class AbstractMigrationTest extends TestCase
         $this->expectException(PolicyNameTooLong::class);
 
         $migration->callDropPolicy('users', str_repeat('a', 60));
+    }
+
+    // -------------------------------------------------------------------------
+    // grantColumnLevelPrivilegesOnTable
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itGrantsSingleColumnSinglePrivilege(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantColumnLevelPrivilegesOnTable('users', ['id' => [ColumnPrivilege::SELECT]]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT SELECT (id) ON users TO app_user'], $statements);
+    }
+
+    #[Test]
+    public function itGrantsSingleColumnMultiplePrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantColumnLevelPrivilegesOnTable('users', ['name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE]]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT SELECT (name), UPDATE (name) ON users TO app_user'], $statements);
+    }
+
+    #[Test]
+    public function itGrantsMultipleColumnsWithMixedPrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantColumnLevelPrivilegesOnTable('users', [
+            'id'   => [ColumnPrivilege::SELECT],
+            'name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE],
+        ]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT SELECT (id, name), UPDATE (name) ON users TO app_user'], $statements);
+    }
+
+    #[Test]
+    public function itThrowsOnInvalidColumnPrivilege(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidColumnPrivilege::class);
+
+        // @phpstan-ignore argument.type
+        $migration->callGrantColumnLevelPrivilegesOnTable('users', ['id' => ['DELETE']]);
+    }
+
+    // -------------------------------------------------------------------------
+    // revokeColumnLevelPrivilegesOnTable
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itRevokesColumnLevelSingleColumnSinglePrivilege(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeColumnLevelPrivilegesOnTable('users', ['id' => [ColumnPrivilege::SELECT]]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE SELECT (id) ON users FROM app_user'], $statements);
+    }
+
+    #[Test]
+    public function itRevokesColumnLevelSingleColumnMultiplePrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeColumnLevelPrivilegesOnTable('users', ['name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE]]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE SELECT (name), UPDATE (name) ON users FROM app_user'], $statements);
+    }
+
+    #[Test]
+    public function itRevokesColumnLevelMultipleColumnsWithMixedPrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeColumnLevelPrivilegesOnTable('users', [
+            'id'   => [ColumnPrivilege::SELECT],
+            'name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE],
+        ]);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE SELECT (id, name), UPDATE (name) ON users FROM app_user'], $statements);
+    }
+
+    #[Test]
+    public function itThrowsOnInvalidColumnPrivilegeInRevoke(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidColumnPrivilege::class);
+
+        // @phpstan-ignore argument.type
+        $migration->callRevokeColumnLevelPrivilegesOnTable('users', ['id' => ['DELETE']]);
     }
 }

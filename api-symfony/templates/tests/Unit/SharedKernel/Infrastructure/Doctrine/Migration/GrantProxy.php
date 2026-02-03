@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\SharedKernel\Infrastructure\Doctrine\Migration;
 
+use App\SharedKernel\Infrastructure\Doctrine\Migration\ColumnPrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyType;
 
@@ -23,4 +24,10 @@ interface GrantProxy
     ): void;
 
     public function callDropPolicy(string $table, string $policy): void;
+
+    /** @param array<string, list<ColumnPrivilege>> $columnPrivileges */
+    public function callGrantColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void;
+
+    /** @param array<string, list<ColumnPrivilege>> $columnPrivileges */
+    public function callRevokeColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void;
 }
