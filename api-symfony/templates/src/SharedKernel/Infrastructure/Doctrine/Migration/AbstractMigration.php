@@ -6,12 +6,43 @@ namespace App\SharedKernel\Infrastructure\Doctrine\Migration;
 
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\ForbiddenSearchPathModification;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\InvalidColumnPrivilege;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\InvalidTablePrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\PolicyNameTooLong;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\SchemaQualifiedIdentifier;
 use Doctrine\DBAL\Connection;
 use Doctrine\Migrations\AbstractMigration as DoctrineMigration;
 use Psr\Log\LoggerInterface;
 
+/**
+ * Base class for all Doctrine migrations in this project.
+ *
+ * Injects two runtime values — the app DB user and the current schema name —
+ * so migration files stay free of environment-specific strings.
+ *
+ * Both values are set as env vars (DB_ROLE_APP, DB_SCHEMA) on the migration
+ * ECS task at deploy time, injected here via App\SharedKernel\Infrastructure\Migration\MigrationFactory.
+ *
+ * Convention
+ * ----------
+ * Every migration that creates a table must call grantTableLevelPrivileges() in up():
+ *
+ *   public function up(Schema $schema): void
+ *   {
+ *       $this->addSql('CREATE TABLE article (id INT PRIMARY KEY, ...)');
+ *       $this->grantTableLevelPrivileges('article', TablePrivilege::SELECT);
+ *   }
+ *
+ *   public function down(Schema $schema): void
+ *   {
+ *       $this->revokeTableLevelPrivileges('article', TablePrivilege::SELECT);
+ *       $this->addSql('DROP TABLE article');
+ *   }
+ *
+ * Use schemaName() only when the migration genuinely needs an explicit schema
+ * reference (cross-schema queries, information_schema lookups, DEFAULT PRIVILEGES).
+ * For ordinary table operations, rely on search_path — it resolves unqualified
+ * names to the correct schema automatically.
+ */
 abstract class AbstractMigration extends DoctrineMigration
 {
     public function __construct(
@@ -140,6 +171,54 @@ abstract class AbstractMigration extends DoctrineMigration
         implode(', ', $clauses)
             |> (fn ($x) => \sprintf('REVOKE %s ON %s FROM %s', $x, $table, $this->appUser))
             |> $this->addSql(...);
+    }
+
+    /**
+     * Grant the app user access to a table.
+     *
+     * The table name is unqualified — search_path resolves it to the correct
+     * schema, so the same migration file works for every environment.
+     *
+     * Default privileges are SELECT, INSERT, UPDATE. Pass an explicit list to
+     * restrict (e.g. ['SELECT'] for read-only) or expand (e.g. add 'DELETE'
+     * for tables where soft-delete is not the pattern).
+     *
+     * Only SELECT, INSERT, UPDATE, and DELETE are permitted. TRUNCATE, REFERENCES,
+     * and TRIGGER are valid PostgreSQL privileges but are not allowed for the app user.
+     */
+    protected function grantTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void
+    {
+        foreach ($privileges as $privilege) {
+            if (!$privilege->isAllowed()) {
+                throw InvalidTablePrivilege::forDisallowedPrivilege($table, $privilege);
+            }
+        }
+
+        $list = array_map(static fn (TablePrivilege $privilege) => $privilege->name, $privileges)
+            |> (static fn ($names) => implode(', ', $names));
+
+        $this->addSql("GRANT {$list} ON {$table} TO {$this->appUser}");
+    }
+
+    /**
+     * Revoke table-level privileges from the app user.
+     *
+     * Applies the same privilege validation as grantTableLevelPrivileges to catch
+     * developer mistakes early. The default matches the grant default so a symmetric
+     * revoke call requires no extra arguments.
+     */
+    protected function revokeTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void
+    {
+        foreach ($privileges as $privilege) {
+            if (!$privilege->isAllowed()) {
+                throw InvalidTablePrivilege::forDisallowedPrivilege($table, $privilege);
+            }
+        }
+
+        $list = array_map(static fn (TablePrivilege $privilege) => $privilege->name, $privileges)
+                |> (static fn ($names) => implode(', ', $names));
+
+        $this->addSql("REVOKE {$list} ON {$table} FROM {$this->appUser}");
     }
 
     /**

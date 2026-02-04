@@ -8,10 +8,12 @@ use App\SharedKernel\Infrastructure\Doctrine\Migration\AbstractMigration;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\ColumnPrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\ForbiddenSearchPathModification;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\InvalidColumnPrivilege;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\InvalidTablePrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\PolicyNameTooLong;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\Exception\SchemaQualifiedIdentifier;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyType;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\TablePrivilege;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Schema\AbstractSchemaManager;
@@ -77,6 +79,16 @@ final class AbstractMigrationTest extends TestCase
             public function callRevokeColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void
             {
                 $this->revokeColumnLevelPrivilegesOnTable($table, $columnPrivileges);
+            }
+
+            public function callGrantTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void
+            {
+                $this->grantTableLevelPrivileges($table, ...$privileges);
+            }
+
+            public function callRevokeTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void
+            {
+                $this->revokeTableLevelPrivileges($table, ...$privileges);
             }
         };
     }
@@ -560,5 +572,113 @@ final class AbstractMigrationTest extends TestCase
 
         // @phpstan-ignore argument.type
         $migration->callRevokeColumnLevelPrivilegesOnTable('users', ['id' => ['DELETE']]);
+    }
+
+    // -------------------------------------------------------------------------
+    // grantTableLevelPrivileges
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itAddsGrantSqlWithSinglePrivilege(): void
+    {
+        $migration = $this->makeMigration('readonly_user');
+        $migration->callGrantTableLevelPrivileges('articles', TablePrivilege::SELECT);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT SELECT ON articles TO readonly_user'], $statements);
+    }
+
+    #[Test]
+    public function itAddsGrantSqlWithExpandedPrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantTableLevelPrivileges('audit_log', TablePrivilege::SELECT, TablePrivilege::INSERT, TablePrivilege::UPDATE, TablePrivilege::DELETE);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT SELECT, INSERT, UPDATE, DELETE ON audit_log TO app_user'], $statements);
+    }
+
+    #[Test]
+    public function itThrowsOnDisallowedTablePrivilegeTruncate(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidTablePrivilege::class);
+        $this->expectExceptionMessageMatches('/not permitted/');
+
+        $migration->callGrantTableLevelPrivileges('users', TablePrivilege::TRUNCATE);
+    }
+
+    #[Test]
+    public function itThrowsOnDisallowedTablePrivilegeReferences(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidTablePrivilege::class);
+        $this->expectExceptionMessageMatches('/not permitted/');
+
+        $migration->callGrantTableLevelPrivileges('users', TablePrivilege::REFERENCES);
+    }
+
+    #[Test]
+    public function itThrowsOnDisallowedTablePrivilegeTrigger(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidTablePrivilege::class);
+        $this->expectExceptionMessageMatches('/not permitted/');
+
+        $migration->callGrantTableLevelPrivileges('users', TablePrivilege::TRIGGER);
+    }
+
+    // -------------------------------------------------------------------------
+    // revokeTableLevelPrivileges
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itAddsRevokeSqlWithSinglePrivilege(): void
+    {
+        $migration = $this->makeMigration('readonly_user');
+        $migration->callRevokeTableLevelPrivileges('articles', TablePrivilege::SELECT);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE SELECT ON articles FROM readonly_user'], $statements);
+    }
+
+    #[Test]
+    public function itAddsRevokeSqlWithExpandedPrivileges(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeTableLevelPrivileges('audit_log', TablePrivilege::SELECT, TablePrivilege::INSERT, TablePrivilege::UPDATE, TablePrivilege::DELETE);
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE SELECT, INSERT, UPDATE, DELETE ON audit_log FROM app_user'], $statements);
+    }
+
+    #[Test]
+    public function itThrowsOnDisallowedPrivilegeInRevoke(): void
+    {
+        $migration = $this->makeMigration('app_user');
+
+        $this->expectException(InvalidTablePrivilege::class);
+        $this->expectExceptionMessageMatches('/not permitted/');
+
+        $migration->callRevokeTableLevelPrivileges('users', TablePrivilege::TRUNCATE);
     }
 }

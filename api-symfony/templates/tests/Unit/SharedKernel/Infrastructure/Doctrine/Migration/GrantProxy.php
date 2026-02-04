@@ -7,6 +7,7 @@ namespace App\Tests\Unit\SharedKernel\Infrastructure\Doctrine\Migration;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\ColumnPrivilege;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyCommand;
 use App\SharedKernel\Infrastructure\Doctrine\Migration\RlsPolicyType;
+use App\SharedKernel\Infrastructure\Doctrine\Migration\TablePrivilege;
 
 interface GrantProxy
 {
@@ -30,4 +31,8 @@ interface GrantProxy
 
     /** @param array<string, list<ColumnPrivilege>> $columnPrivileges */
     public function callRevokeColumnLevelPrivilegesOnTable(string $table, array $columnPrivileges): void;
+
+    public function callGrantTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void;
+
+    public function callRevokeTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void;
 }
