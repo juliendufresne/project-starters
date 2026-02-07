@@ -36,6 +36,8 @@ final class <className> extends AbstractMigration
         //$this->grantColumnLevelPrivilegesOnTable('table', ['column' => ['SELECT']]);
         // 5. Grant table-level privileges to the app user.
         //$this->grantTableLevelPrivileges('table', ['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
+        // 6. Grant USAGE on the sequence backing a serial or identity column.
+        //$this->grantSequencePrivileges('table', 'column');
     }
 
     public function down(Schema $schema): void
@@ -46,15 +48,17 @@ final class <className> extends AbstractMigration
         // fits the context. Idiomatic down(): revoke from wider scope to fine-grained
         // first, then undo schema changes.
         //
-        // 1. Revoke table-level privileges from the app user.
+        // 1. Revoke USAGE on the sequence backing a serial or identity column.
+        //$this->revokeSequencePrivileges('table', 'column');
+        // 2. Revoke table-level privileges from the app user.
         //$this->revokeTableLevelPrivileges('table', ['SELECT', 'INSERT', 'UPDATE', 'DELETE']);
-        // 2. Revoke selected column-level privileges on a table from the app user.
+        // 3. Revoke selected column-level privileges on a table from the app user.
         //$this->revokeColumnLevelPrivilegesOnTable('table', ['column' => ['SELECT']]);
-        // 3. Revoke a policy that restricts access to rows based on the app user's role.
+        // 4. Revoke a policy that restricts access to rows based on the app user's role.
         //$this->dropPolicy('table', 'policy');
-        // 4. Deactivate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
+        // 5. Deactivate row level security https://www.postgresql.org/docs/current/ddl-rowsecurity.html
         //$this->disableRowLevelSecurity('table');
-        // 5. Execute raw SQL to undo schema or data changes.
+        // 6. Execute raw SQL to undo schema or data changes.
         //$this->addSql(<<<'SQL'
         //    SQL);
 

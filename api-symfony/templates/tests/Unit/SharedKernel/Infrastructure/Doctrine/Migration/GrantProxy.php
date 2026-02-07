@@ -35,4 +35,8 @@ interface GrantProxy
     public function callGrantTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void;
 
     public function callRevokeTableLevelPrivileges(string $table, TablePrivilege ...$privileges): void;
+
+    public function callGrantSequencePrivileges(string $table, string $column): void;
+
+    public function callRevokeSequencePrivileges(string $table, string $column): void;
 }

@@ -90,6 +90,16 @@ final class AbstractMigrationTest extends TestCase
             {
                 $this->revokeTableLevelPrivileges($table, ...$privileges);
             }
+
+            public function callGrantSequencePrivileges(string $table, string $column): void
+            {
+                $this->grantSequencePrivileges($table, $column);
+            }
+
+            public function callRevokeSequencePrivileges(string $table, string $column): void
+            {
+                $this->revokeSequencePrivileges($table, $column);
+            }
         };
     }
 
@@ -680,5 +690,117 @@ final class AbstractMigrationTest extends TestCase
         $this->expectExceptionMessageMatches('/not permitted/');
 
         $migration->callRevokeTableLevelPrivileges('users', TablePrivilege::TRUNCATE);
+    }
+
+    // -------------------------------------------------------------------------
+    // grantSequencePrivileges
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itGrantsUsageOnSequence(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantSequencePrivileges('users', 'id');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            [<<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'GRANT USAGE ON SEQUENCE %s TO app_user',
+                    pg_get_serial_sequence('users', 'id')
+                );
+            END
+            $$
+            SQL],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itInterpolatesTableAndColumnIntoSequenceGrant(): void
+    {
+        $migration = $this->makeMigration('deploy_user');
+        $migration->callGrantSequencePrivileges('articles', 'article_id');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            [<<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'GRANT USAGE ON SEQUENCE %s TO deploy_user',
+                    pg_get_serial_sequence('articles', 'article_id')
+                );
+            END
+            $$
+            SQL],
+            $statements,
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // revokeSequencePrivileges
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itRevokesUsageOnSequence(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeSequencePrivileges('users', 'id');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            [<<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'REVOKE USAGE ON SEQUENCE %s FROM app_user',
+                    pg_get_serial_sequence('users', 'id')
+                );
+            END
+            $$
+            SQL],
+            $statements,
+        );
+    }
+
+    #[Test]
+    public function itInterpolatesTableAndColumnIntoSequenceRevoke(): void
+    {
+        $migration = $this->makeMigration('deploy_user');
+        $migration->callRevokeSequencePrivileges('articles', 'article_id');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(
+            [<<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'REVOKE USAGE ON SEQUENCE %s FROM deploy_user',
+                    pg_get_serial_sequence('articles', 'article_id')
+                );
+            END
+            $$
+            SQL],
+            $statements,
+        );
     }
 }

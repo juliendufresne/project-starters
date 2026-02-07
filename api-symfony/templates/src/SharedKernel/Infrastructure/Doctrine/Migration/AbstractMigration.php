@@ -222,6 +222,64 @@ abstract class AbstractMigration extends DoctrineMigration
     }
 
     /**
+     * Grant the app user the USAGE privilege on the sequence backing a serial/identity column.
+     *
+     * USAGE is the only privilege Doctrine needs: it calls nextval() internally before
+     * every INSERT to obtain the next ID and stores the result in memory — it never
+     * calls currval() (SELECT) or setval() (UPDATE). Granting only USAGE follows the
+     * principle of least privilege: the app user can advance the sequence but cannot
+     * inspect or reset it.
+     *
+     * pg_get_serial_sequence() resolves the actual sequence name at runtime, so the
+     * grant stays correct even when the name deviates from the default pattern.
+     * A `DO` block is required because PostgreSQL's GRANT … ON SEQUENCE does not accept
+     * a function call as the sequence name — the name must be a literal identifier.
+     */
+    protected function grantSequencePrivileges(string $table, string $column): void
+    {
+        $this->addSql(\sprintf(
+            <<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'GRANT USAGE ON SEQUENCE %%s TO %s',
+                    pg_get_serial_sequence('%s', '%s')
+                );
+            END
+            $$
+            SQL,
+            $this->appUser,
+            $table,
+            $column,
+        ));
+    }
+
+    /**
+     * Revoke the USAGE privilege on the sequence backing a serial/identity column from the app user.
+     *
+     * Uses the same pg_get_serial_sequence() DO-block approach as grantSequencePrivileges
+     * to resolve the sequence name at runtime.
+     */
+    protected function revokeSequencePrivileges(string $table, string $column): void
+    {
+        $this->addSql(\sprintf(
+            <<<'SQL'
+            DO $$
+            BEGIN
+                EXECUTE format(
+                    'REVOKE USAGE ON SEQUENCE %%s FROM %s',
+                    pg_get_serial_sequence('%s', '%s')
+                );
+            END
+            $$
+            SQL,
+            $this->appUser,
+            $table,
+            $column,
+        ));
+    }
+
+    /**
      * @param array<string, list<ColumnPrivilege>> $columnPrivileges e.g. ['id' => [ColumnPrivilege::SELECT], 'name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE]]
      *
      * @return list<string>
