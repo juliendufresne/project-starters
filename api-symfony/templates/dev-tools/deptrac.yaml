@@ -48,6 +48,14 @@ deptrac:
             - symfony/doctrine-bridge
             - doctrine/migrations
 
+    - name: Vendor_Messenger
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - symfony/messenger
+
     - name: Vendor_PSR_Log
       collectors:
         - type: composer
@@ -63,6 +71,11 @@ deptrac:
       collectors:
         - type: directory
           value: src/SharedKernel/Domain/.*
+
+    - name: SharedKernel_Application
+      collectors:
+        - type: directory
+          value: src/SharedKernel/Application/.*
 
     - name: SharedKernel_Infrastructure
       collectors:
@@ -166,6 +179,8 @@ deptrac:
       - PHP_Reflection
 
     SharedKernel_Infrastructure:
+      - SharedKernel_Application
       - Vendor_Doctrine
+      - Vendor_Messenger
       - Vendor_PSR_Log
       - PHP_Exceptions

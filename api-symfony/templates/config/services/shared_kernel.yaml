@@ -4,6 +4,14 @@ services:
     autowire: true
     autoconfigure: true
 
+  App\SharedKernel\Infrastructure\Bus\QueryBus:
+    arguments:
+      $bus: '@query.bus'
+
+  App\SharedKernel\Infrastructure\Bus\CommandBus:
+    arguments:
+      $bus: '@command.bus'
+
   App\SharedKernel\Infrastructure\Doctrine\SearchPathMiddleware:
     arguments:
       $schema: '%env(DB_SCHEMA)%'
@@ -14,5 +22,8 @@ services:
     arguments:
       $appUser: '%env(DB_ROLE_APP)%'
       $schema: '%env(DB_SCHEMA)%'
+
+  App\SharedKernel\Application\Bus\QueryBusInterface: '@App\SharedKernel\Infrastructure\Bus\QueryBus'
+  App\SharedKernel\Application\Bus\CommandBusInterface: '@App\SharedKernel\Infrastructure\Bus\CommandBus'
 
 parameters: {}
