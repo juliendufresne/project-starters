@@ -436,6 +436,50 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::patch_framework_config
+    # ==========================================================================
+    Describe 'symfony::bootstrap::patch_framework_config'
+
+        It 'shows a successful message when composer create project succeed'
+            wrapper::symfony::bootstrap::patch_framework_config() {
+                local dir
+                local -i exit_status
+                local tmp_file
+
+                dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+                tmp_file="${dir}/expected"
+
+                cat > "${tmp_file}" <<- 'EOF'
+					when@dev:
+					  framework:
+					    assets: true
+				EOF
+
+                symfony::bootstrap::patch_framework_config "${dir}"
+
+                exit_status=$?
+
+                if ! diff -q "${tmp_file}" "${dir}/scaffold/config/packages/assets.yaml" &>/dev/null
+                then
+                    printf 'file does not match expected\n'
+                    diff -u --color=always --label expected "${tmp_file}" --label actual "${dir}/scaffold/config/packages/assets.yaml"
+                fi
+
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::symfony::bootstrap::patch_framework_config
+            The status should be success
+            The stdout should include 'symfony/asset enabled in dev'
+            The stdout should not include 'file does not match expected'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::install_dev_packages
     # ==========================================================================
     Describe 'symfony::bootstrap::install_dev_packages'
@@ -518,6 +562,67 @@ Describe 'lib/30-symfony-bootstrap.sh'
             The stdout should include 'formatting composer.json'
             The stdout should include 'python3 lib/format_composer_keys.py'
             The stdout should include 'scaffold/composer.json'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # symfony::bootstrap::patch_bundle_config
+    # ==========================================================================
+    Describe 'symfony::bootstrap::patch_bundle_config'
+
+        It 'edits config/bundles.php and sets twig bundle to dev only'
+            wrapper::symfony::bootstrap::patch_bundle_config() {
+                local dir
+                local -i exit_status
+
+                dir="$(mktemp -d -t shellcheck-symfony-bootstrap.XXXXXXXXXX)"
+                mkdir -p "${dir}/scaffold/config"
+                cat > "${dir}/scaffold/config/bundles.php" <<- 'EOF'
+					<?php
+
+					return [
+					    Symfony\Bundle\FrameworkBundle\FrameworkBundle::class => ['all' => true],
+					    Nelmio\ApiDocBundle\NelmioApiDocBundle::class => ['all' => true],
+					    Doctrine\Bundle\DoctrineBundle\DoctrineBundle::class => ['all' => true],
+					    Doctrine\Bundle\MigrationsBundle\DoctrineMigrationsBundle::class => ['all' => true],
+					    Doctrine\Bundle\FixturesBundle\DoctrineFixturesBundle::class => ['dev' => true, 'test' => true],
+					    Symfony\Bundle\TwigBundle\TwigBundle::class => ['all' => true],
+					];
+				EOF
+                cat > "${dir}/scaffold/config/bundles.php.expected" <<- 'EOF'
+					<?php
+
+					return [
+					    Symfony\Bundle\FrameworkBundle\FrameworkBundle::class => ['all' => true],
+					    Nelmio\ApiDocBundle\NelmioApiDocBundle::class => ['all' => true],
+					    Doctrine\Bundle\DoctrineBundle\DoctrineBundle::class => ['all' => true],
+					    Doctrine\Bundle\MigrationsBundle\DoctrineMigrationsBundle::class => ['all' => true],
+					    Doctrine\Bundle\FixturesBundle\DoctrineFixturesBundle::class => ['dev' => true, 'test' => true],
+					    Symfony\Bundle\TwigBundle\TwigBundle::class => ['dev' => true],
+					];
+				EOF
+
+                symfony::bootstrap::patch_bundle_config "${dir}"
+                exit_status=$?
+
+                if diff -q "${dir}/scaffold/config/bundles.php" "${dir}/scaffold/config/bundles.php.expected"
+                then
+                    printf 'bundles.php file match expected\n'
+                else
+                    printf 'bundles.php file not edited correctly\n'
+                    cat "${dir}/scaffold/config/bundles.php"
+                fi
+                rm -rf "${dir}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::symfony::bootstrap::patch_bundle_config
+            The status should be success
+            The stdout should include 'bundles.php file match expected'
+            The stdout should include 'bundles config patched'
             The stderr should be blank
         End
 
@@ -751,8 +856,10 @@ Describe 'lib/30-symfony-bootstrap.sh'
         symfony::bootstrap::set_php_constraint() { :; }
         symfony::bootstrap::customize_composer() { :; }
         symfony::bootstrap::install_packages() { :; }
+        symfony::bootstrap::patch_framework_config() { :; }
         symfony::bootstrap::install_dev_packages() { :; }
         symfony::bootstrap::format_composer_keys() { :; }
+        symfony::bootstrap::patch_bundle_config() { :; }
         symfony::bootstrap::disable_flex_contrib() { :; }
         symfony::bootstrap::bump_packages_versions() { :; }
         symfony::bootstrap::remove_composer_files() { :; }
@@ -800,6 +907,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
             The stderr should be blank
         End
 
+        It 'fails and returns symfony::bootstrap::patch_framework_config error code when it fails'
+            symfony::bootstrap::patch_framework_config() { return 99; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal 99
+            The stdout should be blank
+            The stderr should be blank
+        End
+
         It 'fails and returns symfony::bootstrap::install_dev_packages error code when it fails'
             symfony::bootstrap::install_dev_packages() { return "${E_COMPOSER_REQUIRE_DEV}"; }
 
@@ -814,6 +930,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_FORMAT_COMPOSER_KEYS}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::patch_bundle_config error code when it fails'
+            symfony::bootstrap::patch_bundle_config() { return 1; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal 1
             The stdout should be blank
             The stderr should be blank
         End

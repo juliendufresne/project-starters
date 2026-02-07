@@ -34,6 +34,7 @@ Describe 'lib/40-reconcile.sh'
                          "${1}/scaffold/src/DataFixtures" \
                          "${1}/scaffold/src/Entity" \
                          "${1}/scaffold/src/Repository" \
+                         "${1}/scaffold/templates" \
                          "${1}/scaffold/var"
             }
 
@@ -42,6 +43,7 @@ Describe 'lib/40-reconcile.sh'
             The stdout should not include 'Controller'
             The stdout should not include 'Entity'
             The stdout should not include 'Repository'
+            The stdout should not include 'templates'
             The stdout should not include 'var'
             The stdout should include 'removed unused scaffold directories'
             The stderr should be blank

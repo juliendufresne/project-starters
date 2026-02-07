@@ -288,7 +288,8 @@ symfony::bootstrap::customize_composer() {
 # Description:
 #   Install production Composer packages into the scaffold project
 #   via docker compose run. Installs the Lexik JWT authentication
-#   bundle and the Symfony ORM pack.
+#   bundle, the Nelmio API documentation bundle and the Symfony ORM
+#   pack.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -323,6 +324,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('require' '--no-interaction')
     # packages list
     command_args+=('lexik/jwt-authentication-bundle')
+    command_args+=('nelmio/api-doc-bundle')
     command_args+=('symfony/orm-pack')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
@@ -340,6 +342,47 @@ symfony::bootstrap::install_packages() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::patch_framework_config <install-dir>
+#
+# Description:
+#   Append a when@dev block to scaffold/config/packages/framework.yaml
+#   that enables the assets component in the dev environment. This is
+#   required so that cache:clear can run successfully after dev
+#   packages are installed.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 always
+#
+# Outputs:
+#   Writes a success message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Appends when@dev.framework.assets: true to
+#   scaffold/config/packages/framework.yaml
+#
+# Example:
+#   symfony::bootstrap::patch_framework_config ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::patch_framework_config() {
+    local install_dir
+
+    output::print_pending 'enable assets in dev'
+
+    mkdir -p "${1}/scaffold/config/packages"
+    printf 'when@dev:\n  framework:\n    assets: true\n' > "${1}/scaffold/config/packages/assets.yaml"
+
+    output::print_success 'symfony/asset enabled in dev'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::patch_framework_config
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::install_dev_packages <install-dir>
 #
 # Description:
@@ -347,8 +390,10 @@ symfony::bootstrap::install_packages() {
 #   via docker compose run. Adds the Deptrac dependency analyzer,
 #   the PHP-CS-Fixer coding standards fixer, the Infection mutation
 #   testing framework, the PHPStan static analyzer with its
-#   Doctrine, PHPUnit, strict-rules and Symfony extensions, and the
-#   Symfony test pack (PHPUnit).
+#   Doctrine, PHPUnit, strict-rules and Symfony extensions, the
+#   Symfony test pack (PHPUnit), and the Symfony asset component
+#   together with the Symfony Twig bundle required by the Nelmio
+#   API documentation bundle UI.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -393,6 +438,8 @@ symfony::bootstrap::install_dev_packages() {
     command_args+=('phpstan/phpstan-strict-rules')
     command_args+=('phpstan/phpstan-symfony')
     command_args+=('symfony/test-pack')
+    command_args+=('symfony/asset') # required to use Swagger UI with nelmio
+    command_args+=('symfony/twig-bundle') # required to use Swagger UI with nelmio
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
     then
@@ -489,6 +536,48 @@ symfony::bootstrap::format_composer_keys() {
     output::print_success 'composer.json formatted'
 }
 [[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::format_composer_keys
+
+#--------------------------------------------------
+# Function:
+#   symfony::bootstrap::patch_bundle_config <install-dir>
+#
+# Description:
+#   Set the TwigBundle class to only be available in dev environment
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 always
+#
+# Outputs:
+#   Writes a success message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Replace all with dev in scaffold/config/bundles.php
+#
+# Example:
+#   symfony::bootstrap::patch_bundle_config ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::patch_bundle_config() {
+    local bundles_php_file
+    local tmp_file
+
+    output::print_pending 'patching bundles config'
+
+    bundles_php_file="${1}/scaffold/config/bundles.php"
+    tmp_file="$(mktemp -t symfony-bootstrap.XXXXXXXXXX)"
+
+    sed '/TwigBundle::class/s/all/dev/' "${bundles_php_file}" > "${tmp_file}"
+
+    mv "${tmp_file}" "${bundles_php_file}"
+
+    output::print_success 'bundles config patched'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::patch_bundle_config
 
 #--------------------------------------------------
 # Function:
@@ -647,11 +736,13 @@ symfony::bootstrap::remove_composer_files() {
 # Description:
 #   Orchestrate the Symfony bootstrap phase by installing the
 #   Symfony skeleton, setting its PHP version constraint,
-#   customizing its composer.json, installing the production and
+#   customizing its composer.json, installing the production
+#   packages, enabling the assets component in dev so cache:clear
+#   succeeds after dev packages are installed, installing the
 #   development packages, formatting its composer.json keys,
-#   disabling the Flex contrib recipes, bumping the package
-#   versions and removing the placeholder composer files inside
-#   the installation directory.
+#   restricting the Twig bundle to dev only, disabling the Flex
+#   contrib recipes, bumping the package versions and removing the
+#   placeholder composer files inside the installation directory.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -686,8 +777,10 @@ symfony::bootstrap::remove_composer_files() {
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
 #   Installs packages into scaffold/vendor/
+#   Adds scaffold/config/packages/assets.yaml enabling assets in dev
 #   Installs dev packages into scaffold/vendor/
 #   Formats the keys of scaffold/composer.json
+#   Restricts the Twig bundle to dev in scaffold/config/bundles.php
 #   Disables Flex contrib recipes in scaffold/composer.json
 #   Bumps installed packages to their latest patch version
 #   Removes composer.json, composer.lock and vendor/ from the
@@ -720,11 +813,19 @@ symfony::bootstrap::main() {
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
+    symfony::bootstrap::patch_framework_config "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
     symfony::bootstrap::install_dev_packages "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::format_composer_keys "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::patch_bundle_config "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 

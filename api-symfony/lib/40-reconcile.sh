@@ -48,6 +48,7 @@ reconcile::cleanup_scaffold() {
     directories+=("${install_dir}/scaffold/src/DataFixtures") # doctrine/doctrine-fixture-bundle
     directories+=("${install_dir}/scaffold/src/Entity")
     directories+=("${install_dir}/scaffold/src/Repository")
+    directories+=("${install_dir}/scaffold/templates") # symfony/twig-bundle
     directories+=("${install_dir}/scaffold/var")
 
     if ! output="$(rm -r "${directories[@]}" 2>&1)"

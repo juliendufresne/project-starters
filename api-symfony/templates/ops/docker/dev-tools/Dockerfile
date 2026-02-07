@@ -85,9 +85,10 @@ RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-# ─── prettier ────────────────────────────────────────────────────────────────
-# Installed globally so it is available as a CLI command without npx
+# ─── prettier + spectral ─────────────────────────────────────────────────────
+# Installed globally so they are available as CLI commands without npxa
 RUN npm install -g --no-fund --no-audit \
+        @stoplight/spectral-cli \
         prettier
 
 # ─── git — safe directory + read-only facade ──────────────────────────────────

@@ -128,7 +128,7 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
 .PHONY: lint
-lint: lint-php lint-prettier deptrac phpstan lint-shell ## Run all linters
+lint: lint-php lint-prettier lint-openapi deptrac phpstan lint-shell ## Run all linters
 
 .PHONY: fix
 fix: fix-php fix-prettier ## Run all auto-fixers
@@ -199,6 +199,11 @@ fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, J
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
 		--write "**/*.{json,json5,yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
+
+.PHONY: lint-openapi
+lint-openapi: tools-ensure openapi ## Lint OpenAPI spec with Spectral (generates spec first; requires: make up)
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),spectral lint var/openapi.json --ruleset dev-tools/spectral.yaml)
+	@$(_DOCKER_DEV_TOOLS_RUN) spectral lint var/openapi.json --ruleset dev-tools/spectral.yaml
 
 .PHONY: lint-shell
 lint-shell: tools-ensure ## Lint shell scripts with shellcheck
@@ -278,6 +283,11 @@ jwt-keys: ## Generate JWT RSA key pair in config/jwt/ (skips if already present)
 config/jwt/private.pem config/jwt/public.pem &:
 	@$(call log_c, $(COMPOSE_RUN_APP),bin/console lexik:jwt:generate-keypair)
 	@$(COMPOSE_RUN_APP) bin/console lexik:jwt:generate-keypair
+
+.PHONY: openapi
+openapi: vendor/autoload.php ## Export OpenAPI spec to var/openapi.json (run: make start first)
+	@$(call log_c, $(COMPOSE_RUN_APP),bin/console nelmio:apidoc:dump --format=json)
+	@mkdir -p var && $(COMPOSE_RUN_APP) php bin/console nelmio:apidoc:dump --format=json > var/openapi.json
 
 ##@ ── Help ────────────────────────────────────────────────────────────────────
 
