@@ -100,6 +100,16 @@ final class AbstractMigrationTest extends TestCase
             {
                 $this->revokeSequencePrivileges($table, $column);
             }
+
+            public function callGrantFunctionPrivileges(string $function): void
+            {
+                $this->grantFunctionPrivileges($function);
+            }
+
+            public function callRevokeFunctionPrivileges(string $function): void
+            {
+                $this->revokeFunctionPrivileges($function);
+            }
         };
     }
 
@@ -802,5 +812,65 @@ final class AbstractMigrationTest extends TestCase
             SQL],
             $statements,
         );
+    }
+
+    // -------------------------------------------------------------------------
+    // grantFunctionPrivileges / revokeFunctionPrivileges
+    // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itGrantsExecuteOnFunction(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callGrantFunctionPrivileges('calculate_total');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT EXECUTE ON FUNCTION calculate_total TO app_user'], $statements);
+    }
+
+    #[Test]
+    public function itInterpolatesFunctionNameIntoFunctionGrant(): void
+    {
+        $migration = $this->makeMigration('deploy_user');
+        $migration->callGrantFunctionPrivileges('calculate_total(integer, integer)');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['GRANT EXECUTE ON FUNCTION calculate_total(integer, integer) TO deploy_user'], $statements);
+    }
+
+    #[Test]
+    public function itRevokesExecuteOnFunction(): void
+    {
+        $migration = $this->makeMigration('app_user');
+        $migration->callRevokeFunctionPrivileges('calculate_total');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE EXECUTE ON FUNCTION calculate_total FROM app_user'], $statements);
+    }
+
+    #[Test]
+    public function itInterpolatesFunctionNameIntoFunctionRevoke(): void
+    {
+        $migration = $this->makeMigration('deploy_user');
+        $migration->callRevokeFunctionPrivileges('calculate_total(integer, integer)');
+
+        $statements = array_map(
+            static fn ($q) => $q->getStatement(),
+            $migration->getSql(),
+        );
+
+        self::assertSame(['REVOKE EXECUTE ON FUNCTION calculate_total(integer, integer) FROM deploy_user'], $statements);
     }
 }

@@ -170,8 +170,34 @@ $this->createPolicy(
 );
 ```
 
-These helpers route through the guarded `addSql()` entry point and validate
-that table names are unqualified.
+## Column-level privilege helpers
+
+For fine-grained column access:
+
+```php
+use App\SharedKernel\Infrastructure\Doctrine\Migration\ColumnPrivilege;
+
+$this->grantColumnLevelPrivilegesOnTable('article', [
+    'id'    => [ColumnPrivilege::SELECT],
+    'title' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE],
+]);
+```
+
+## Sequence privilege helpers
+
+For serial or identity columns, grant USAGE on the backing sequence:
+
+```php
+$this->grantSequencePrivileges('article', 'id');
+```
+
+## Function privilege helpers
+
+To grant EXECUTE on a PostgreSQL function or procedure:
+
+```php
+$this->grantFunctionPrivileges('calculate_total(integer, integer)');
+```
 
 ## Running migrations locally
 

@@ -39,4 +39,8 @@ interface GrantProxy
     public function callGrantSequencePrivileges(string $table, string $column): void;
 
     public function callRevokeSequencePrivileges(string $table, string $column): void;
+
+    public function callGrantFunctionPrivileges(string $function): void;
+
+    public function callRevokeFunctionPrivileges(string $function): void;
 }

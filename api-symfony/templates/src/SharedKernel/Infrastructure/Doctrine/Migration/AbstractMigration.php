@@ -280,6 +280,29 @@ abstract class AbstractMigration extends DoctrineMigration
     }
 
     /**
+     * Grant the app user the EXECUTE privilege on a function or procedure.
+     *
+     * Pass the function name with its argument-type signature when overloaded
+     * functions exist (e.g. 'calculate_total(integer, integer)'). For unambiguous
+     * functions, the bare name is sufficient.
+     *
+     * EXECUTE is the only meaningful privilege on a function; no privilege list
+     * is needed.
+     */
+    protected function grantFunctionPrivileges(string $function): void
+    {
+        $this->addSql("GRANT EXECUTE ON FUNCTION {$function} TO {$this->appUser}");
+    }
+
+    /**
+     * Revoke the EXECUTE privilege on a function or procedure from the app user.
+     */
+    protected function revokeFunctionPrivileges(string $function): void
+    {
+        $this->addSql("REVOKE EXECUTE ON FUNCTION {$function} FROM {$this->appUser}");
+    }
+
+    /**
      * @param array<string, list<ColumnPrivilege>> $columnPrivileges e.g. ['id' => [ColumnPrivilege::SELECT], 'name' => [ColumnPrivilege::SELECT, ColumnPrivilege::UPDATE]]
      *
      * @return list<string>
