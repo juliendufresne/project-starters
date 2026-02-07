@@ -4,6 +4,12 @@ services:
     autowire: true
     autoconfigure: true
 
+  App\SharedKernel\Infrastructure\Doctrine\SearchPathMiddleware:
+    arguments:
+      $schema: '%env(DB_SCHEMA)%'
+    tags:
+      - { name: doctrine.middleware }
+
   App\SharedKernel\Infrastructure\Doctrine\Migration\MigrationFactory:
     arguments:
       $appUser: '%env(DB_ROLE_APP)%'
