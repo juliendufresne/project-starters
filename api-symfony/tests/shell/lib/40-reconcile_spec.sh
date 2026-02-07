@@ -31,6 +31,7 @@ Describe 'lib/40-reconcile.sh'
             create_directories() {
                 mkdir -p "${1}/scaffold/migrations" \
                          "${1}/scaffold/src/Controller" \
+                         "${1}/scaffold/src/DataFixtures" \
                          "${1}/scaffold/src/Entity" \
                          "${1}/scaffold/src/Repository" \
                          "${1}/scaffold/var"

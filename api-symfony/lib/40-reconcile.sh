@@ -45,6 +45,7 @@ reconcile::cleanup_scaffold() {
 
     directories+=("${install_dir}/scaffold/migrations") # doctrine/migration-bundle
     directories+=("${install_dir}/scaffold/src/Controller")
+    directories+=("${install_dir}/scaffold/src/DataFixtures") # doctrine/doctrine-fixture-bundle
     directories+=("${install_dir}/scaffold/src/Entity")
     directories+=("${install_dir}/scaffold/src/Repository")
     directories+=("${install_dir}/scaffold/var")

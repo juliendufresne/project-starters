@@ -383,6 +383,7 @@ symfony::bootstrap::install_dev_packages() {
     command_args+=('require' '--dev' '--no-interaction')
     # packages list
     command_args+=('deptrac/deptrac')
+    command_args+=('doctrine/doctrine-fixtures-bundle')
     command_args+=('friendsofphp/php-cs-fixer')
     command_args+=('infection/infection')
     command_args+=('phpstan/extension-installer')
