@@ -92,6 +92,283 @@ Describe 'dev-tools/lib/docker.sh'
     End
 
     # ==========================================================================
+    # docker::db::resolve_db_name
+    # ==========================================================================
+    Describe 'docker::db::resolve_db_name'
+
+        wrapper::docker::db::resolve_db_name() {
+            local -i exit_status
+            local real_project_root
+            local tmp_dir
+
+            tmp_dir="$(mktemp -d -t shellspec-db-create.XXXXXXXXXX)"
+            real_project_root="${PROJECT_ROOT:-}"
+            PROJECT_ROOT="${tmp_dir}"
+            mkdir -p "${tmp_dir}/ops/docker"
+            printf 'DB_NAME=app_dev\n' > "${tmp_dir}/ops/docker/.env"
+
+            docker::db::resolve_db_name "$@"
+            exit_status=$?
+
+            rm -r "${tmp_dir}"
+            PROJECT_ROOT="${real_project_root}"
+
+            return "${exit_status}"
+        }
+
+        It 'returns the base DB_NAME for dev'
+            When call wrapper::docker::db::resolve_db_name dev
+            The status should be success
+            The stdout should equal 'app_dev'
+            The stderr should be blank
+        End
+
+        It 'returns DB_NAME with _test suffix for test'
+            When call wrapper::docker::db::resolve_db_name test
+            The status should be success
+            The stdout should equal 'app_dev_test'
+            The stderr should be blank
+        End
+
+        It 'applies ops/docker/.env.local override'
+            wrapper::docker::db::resolve_db_name() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellspec-db-create.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT:-}"
+                PROJECT_ROOT="${tmp_dir}"
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'DB_NAME=app_dev\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'DB_NAME=custom_db\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                docker::db::resolve_db_name "$@"
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::docker::db::resolve_db_name dev
+            The status should be success
+            The stdout should equal 'custom_db'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # docker::db::resolve_role_name
+    # ==========================================================================
+    Describe 'docker::db::resolve_role_name'
+
+        wrapper::docker::db::resolve_role_name() {
+            local -i exit_status
+            local real_project_root
+            local tmp_dir
+
+            tmp_dir="$(mktemp -d -t shellspec-db-create.XXXXXXXXXX)"
+            real_project_root="${PROJECT_ROOT:-}"
+            PROJECT_ROOT="${tmp_dir}"
+            mkdir -p "${tmp_dir}/ops/docker"
+            printf 'POSTGRES_USER=custom_role\n' > "${tmp_dir}/ops/docker/.env"
+
+            docker::db::resolve_role_name "$@"
+            exit_status=$?
+
+            rm -r "${tmp_dir}"
+            PROJECT_ROOT="${real_project_root}"
+
+            return "${exit_status}"
+        }
+
+        It 'returns the POSTGRES_USER custom_role'
+            When call wrapper::docker::db::resolve_role_name dev
+            The status should be success
+            The stdout should equal 'custom_role'
+            The stderr should be blank
+        End
+
+        It 'applies ops/docker/.env.local override'
+            wrapper::docker::db::resolve_role_name() {
+                local -i exit_status
+                local real_project_root
+                local tmp_dir
+
+                tmp_dir="$(mktemp -d -t shellspec-db-create.XXXXXXXXXX)"
+                real_project_root="${PROJECT_ROOT:-}"
+                PROJECT_ROOT="${tmp_dir}"
+                mkdir -p "${tmp_dir}/ops/docker"
+                printf 'POSTGRES_USER=custom_role\n' > "${tmp_dir}/ops/docker/.env"
+                printf 'POSTGRES_USER=overridden_role\n' > "${tmp_dir}/ops/docker/.env.local"
+
+                docker::db::resolve_role_name "$@"
+                exit_status=$?
+
+                rm -r "${tmp_dir}"
+                PROJECT_ROOT="${real_project_root}"
+
+                return "${exit_status}"
+            }
+
+            When call wrapper::docker::db::resolve_role_name dev
+            The status should be success
+            The stdout should equal 'overridden_role'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # docker::db::exec_psql
+    # ==========================================================================
+    Describe 'docker::db::exec_psql'
+        docker::db::resolve_db_name() { printf 'sourced_db_name%s' "$1"; }
+        docker::db::resolve_role_name() { printf 'sourced_role'; }
+        docker() { printf '%s\n' "$*"; }
+
+        Describe 'parses args'
+
+            It 'accepts --db-name'
+                When call docker::db::exec_psql --db-name custom_db 'SELECT 1'
+                The status should be success
+                The stdout should include '-U sourced_role custom_db'
+                The stderr should be blank
+            End
+
+            It 'fails when --db-name is not followed by an argument'
+                When call docker::db::exec_psql 'SELECT 1' --db-name
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: --db-name requires a value'
+            End
+
+            It 'uses default db name from dotenv files when --db-name is not provided'
+                When call docker::db::exec_psql 'SELECT 1'
+                The status should be success
+                The stdout should include '-U sourced_role sourced_db_name'
+                The stderr should be blank
+            End
+
+            It 'fails when --db-name is not provided and could not find default db name from dotenv files'
+                docker::db::resolve_db_name() { printf ''; }
+
+                When call docker::db::exec_psql 'SELECT 1'
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: could not guess db name. Please pass --db-name <name>'
+            End
+
+            It 'accepts --db-role'
+                When call docker::db::exec_psql --db-role custom_role 'SELECT 1'
+                The status should be success
+                The stdout should include '-U custom_role'
+                The stderr should be blank
+            End
+
+            It 'fails when --db-role is not followed by an argument'
+                When call docker::db::exec_psql 'SELECT 1' --db-role
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: --db-role requires a value'
+            End
+
+            It 'uses default role name from dotenv files when --db-role is not provided'
+                When call docker::db::exec_psql 'SELECT 1'
+                The status should be success
+                The stdout should include '-U sourced_role'
+                The stderr should be blank
+            End
+
+            It 'fails when --db-role is not provided and could not find default db role from dotenv files'
+                docker::db::resolve_role_name() { printf ''; }
+
+                When call docker::db::exec_psql 'SELECT 1'
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: could not guess db role. Please pass --db-role <name>'
+            End
+
+            It 'accepts --php-env'
+                When call docker::db::exec_psql --php-env _test 'SELECT 1'
+                The status should be success
+                The stdout should include 'sourced_db_name_test'
+                The stderr should be blank
+            End
+
+            It 'fails when --php-env is not followed by an argument'
+                When call docker::db::exec_psql 'SELECT 1' --php-env
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: --php-env requires a value'
+            End
+
+            It 'accepts -v'
+                When call docker::db::exec_psql -v my_var=value 'SELECT 1'
+                The status should be success
+                The stdout should include '-v my_var=value'
+                The stderr should be blank
+            End
+
+            It 'accepts multiples -v'
+                When call docker::db::exec_psql -v my_var=value -v my_other_var=other-value 'SELECT 1'
+                The status should be success
+                The stdout should include '-v my_var=value'
+                The stdout should include '-v my_other_var=other-value'
+                The stderr should be blank
+            End
+
+            It 'fails when -v is not followed by an argument'
+                When call docker::db::exec_psql 'SELECT 1' -v
+                The status should equal 1
+                The stdout should be blank
+                The stderr should equal 'docker::db::exec_psql: error: -v requires a value'
+            End
+
+        End
+
+        It 'calls docker compose exec -T db psql with forwarded args'
+            When call docker::db::exec_psql 'SELECT 1'
+            The status should be success
+            The stdout should include 'exec -T db psql -U sourced_role sourced_db_name -tAc SELECT 1'
+            The stderr should be blank
+        End
+
+        It 'passes stdin through to psql'
+            docker() { cat; }
+
+            wrapper::exec_psql_with_stdin() {
+                printf 'SELECT 1;' | docker::db::exec_psql
+            }
+
+            When call wrapper::exec_psql_with_stdin
+            The status should be success
+            The stdout should equal 'SELECT 1;'
+            The stderr should be blank
+        End
+
+        It 'propagates docker compose failure'
+            docker() { return 2; }
+
+            When call docker::db::exec_psql 'SELECT 1'
+            The status should equal 2
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when no sql queries is provided as argument or to stdin'
+            When call docker::db::exec_psql --db-name custom_db_name --db-role custom_role_name --php-env 'test' -v var1=value1 -v var2=value2
+            The status should equal 1
+            The stdout should be blank
+            The stderr should equal 'docker::db::exec_psql: error: missing query to execute'
+        End
+
+    End
+
+    # ==========================================================================
     # docker::dev_tools::image_name
     # ==========================================================================
     Describe 'docker::dev_tools::image_name'

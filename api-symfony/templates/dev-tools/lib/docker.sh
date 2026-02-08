@@ -123,6 +123,258 @@ docker::app::build() {
 
 #--------------------------------------------------
 # Function:
+#   docker::db::resolve_db_name <php_env>
+#
+# Description:
+#   Reads DB_NAME from ops/docker/.env (overridden by ops/docker/.env.local)
+#   and appends '_test' when php_env is 'test'. Prints the resolved name.
+#
+# Arguments:
+#   <php_env>  Environment: 'dev' or 'test'
+#
+# Returns:
+#   0 always
+#
+# Outputs:
+#   Prints the resolved database name to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   docker::db::resolve_db_name
+#   docker::db::resolve_db_name dev
+#   docker::db::resolve_db_name test
+#--------------------------------------------------
+docker::db::resolve_db_name() {
+    local db_name
+    local php_env
+
+    php_env="${1:-}"
+
+    db_name="$(
+        set -a
+        # shellcheck source=/dev/null
+        [[ ! -f "${PROJECT_ROOT}/ops/docker/.env" ]] || source "${PROJECT_ROOT}/ops/docker/.env"
+        # shellcheck source=/dev/null
+        [[ ! -f "${PROJECT_ROOT}/ops/docker/.env.local" ]] || source "${PROJECT_ROOT}/ops/docker/.env.local"
+        set +a
+
+        printf '%s' "${DB_NAME:-}"
+    )"
+
+    if [[ -z "${db_name}" ]]
+    then
+        return 1
+    fi
+
+    if [[ "${php_env}" == 'test' ]]
+    then
+        db_name="${db_name}_test"
+    fi
+
+    printf '%s' "${db_name}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::db::resolve_db_name
+
+#--------------------------------------------------
+# Function:
+#   docker::db::resolve_role_name
+#
+# Description:
+#   Reads POSTGRES_USER from ops/docker/.env (overridden by ops/docker/.env.local)
+#   and appends '_test' when php_env is 'test'.
+#   Prints the resolved name.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 always
+#
+# Outputs:
+#   Prints the resolved role name to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   docker::db::resolve_role_name
+#--------------------------------------------------
+docker::db::resolve_role_name() {
+    local role_name
+
+    role_name="$(
+        set -a
+        # shellcheck source=/dev/null
+        [[ ! -f "${PROJECT_ROOT}/ops/docker/.env" ]] || source "${PROJECT_ROOT}/ops/docker/.env"
+        # shellcheck source=/dev/null
+        [[ ! -f "${PROJECT_ROOT}/ops/docker/.env.local" ]] || source "${PROJECT_ROOT}/ops/docker/.env.local"
+        set +a
+
+        printf '%s' "${POSTGRES_USER:-}"
+    )"
+
+    printf '%s' "${role_name}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::db::resolve_role_name
+
+#--------------------------------------------------
+# Function:
+#   docker::db::exec_psql [psql-arg...]
+#
+# Description:
+#   Execute psql inside the running db container via docker compose exec.
+#   The query comes either from positional arguments or, when none are
+#   given, from stdin (so callers can pipe SQL files); it is an error to
+#   provide neither.
+#
+# Arguments:
+#   [psql-arg...]  Any arguments forwarded directly to psql
+#
+# Returns:
+#   Exit status of the psql command
+#   1 when no query is provided as argument or on stdin
+#
+# Outputs:
+#   Forwards psql stdout and stderr to the caller
+#
+# Globals:
+#   PROJECT_ROOT (read, optional — defaults to the parent of the scripts
+#                directory when not set by the caller)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   docker::db::exec_psql -U postgres postgres -c "SELECT 1"
+#   docker::db::exec_psql -U postgres my_db < migration.sql
+#--------------------------------------------------
+docker::db::exec_psql() {
+    local db_name
+    local db_role
+    local php_env
+    local stdin_query
+    local -a sql_queries
+    local -a sql_vars
+
+    db_name=''
+    db_role=''
+    php_env=''
+    stdin_query=''
+    sql_queries=()
+    sql_vars=()
+
+    while [[ $# -gt 0 ]]
+    do
+        case "$1" in
+            --db-name)
+                if [[ $# -eq 1 ]]
+                then
+                    printf 'docker::db::exec_psql: error: --db-name requires a value' >&2
+
+                    return 1
+                fi
+
+                db_name="$2"
+                shift 2
+                ;;
+            --db-role)
+                if [[ $# -eq 1 ]]
+                then
+                    printf 'docker::db::exec_psql: error: --db-role requires a value' >&2
+
+                    return 1
+                fi
+
+                db_role="$2"
+                shift 2
+                ;;
+            --php-env)
+                if [[ $# -eq 1 ]]
+                then
+                    printf 'docker::db::exec_psql: error: --php-env requires a value' >&2
+
+                    return 1
+                fi
+
+                php_env="$2"
+                shift 2
+                ;;
+            -v)
+                if [[ $# -eq 1 ]]
+                then
+                    printf 'docker::db::exec_psql: error: -v requires a value' >&2
+
+                    return 1
+                fi
+
+                sql_vars+=(-v "$2")
+                shift 2
+                ;;
+            *)
+                sql_queries+=("$1")
+                shift
+                ;;
+        esac
+    done
+
+    if [[ -z "${db_name}" ]]
+    then
+        db_name="$(docker::db::resolve_db_name "${php_env}")"
+    fi
+
+    if [[ -z "${db_name}" ]]
+    then
+        printf 'docker::db::exec_psql: error: could not guess db name. Please pass --db-name <name>' >&2
+
+        return 1
+    fi
+
+    if [[ -z "${db_role}" ]]
+    then
+        db_role="$(docker::db::resolve_role_name)"
+    fi
+
+    if [[ -z "${db_role}" ]]
+    then
+        printf 'docker::db::exec_psql: error: could not guess db role. Please pass --db-role <name>' >&2
+
+        return 1
+    fi
+
+
+    if [[ "${#sql_queries[@]}" -gt 0 ]]
+    then
+        docker compose -f "${PROJECT_ROOT}/ops/docker/compose.yaml" exec -T db psql -U "${db_role}" "${db_name}" "${sql_vars[@]}" -tAc "${sql_queries[@]}"
+
+        return
+    fi
+
+    if [[ ! -t 0 ]]
+    then
+        stdin_query="$(cat)"
+    fi
+
+    if [[ -z "${stdin_query}" ]]
+    then
+        printf 'docker::db::exec_psql: error: missing query to execute' >&2
+
+        return 1
+    fi
+
+    printf '%s\n' "${stdin_query}" | docker compose -f "${PROJECT_ROOT}/ops/docker/compose.yaml" exec -T db psql -U "${db_role}" "${db_name}" "${sql_vars[@]}"
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::db::exec_psql
+
+#--------------------------------------------------
+# Function:
 #   docker::dev_tools::image_name
 #
 # Description:
