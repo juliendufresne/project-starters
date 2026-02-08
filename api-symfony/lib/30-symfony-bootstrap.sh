@@ -289,7 +289,8 @@ symfony::bootstrap::customize_composer() {
 #   Install production Composer packages into the scaffold project
 #   via docker compose run. Installs the Lexik JWT authentication
 #   bundle, the Nelmio API documentation bundle, the Symfony
-#   Messenger component and the Symfony ORM pack.
+#   Messenger component, the Symfony Monolog bundle and the Symfony
+#   ORM pack.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -326,6 +327,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('lexik/jwt-authentication-bundle')
     command_args+=('nelmio/api-doc-bundle')
     command_args+=('symfony/messenger')
+    command_args+=('symfony/monolog-bundle')
     command_args+=('symfony/orm-pack')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"

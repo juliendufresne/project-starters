@@ -48,6 +48,18 @@ deptrac:
             - symfony/doctrine-bridge
             - doctrine/migrations
 
+    - name: Vendor_HTTP
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - symfony/framework-bundle
+            - symfony/http-foundation
+            - symfony/http-kernel
+            - symfony/routing
+            - symfony/event-dispatcher
+
     - name: Vendor_Messenger
       collectors:
         - type: composer
@@ -55,6 +67,14 @@ deptrac:
           composerLockPath: composer.lock
           packages:
             - symfony/messenger
+
+    - name: Vendor_Monolog
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - monolog/monolog
 
     - name: Vendor_PSR_Log
       collectors:
@@ -181,6 +201,8 @@ deptrac:
     SharedKernel_Infrastructure:
       - SharedKernel_Application
       - Vendor_Doctrine
+      - Vendor_HTTP
       - Vendor_Messenger
       - Vendor_PSR_Log
+      - Vendor_Monolog
       - PHP_Exceptions
