@@ -17,6 +17,9 @@ dev-tools/
 docs/
 tests/
 
+# Exclude ops/infra (not needed in image)
+ops/infra/
+
 # Exclude ops/docker except for the files the Dockerfile COPYs into the image
 ops/docker/
 !ops/docker/app/Caddyfile.development
