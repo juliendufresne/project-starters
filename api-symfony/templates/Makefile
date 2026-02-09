@@ -2,6 +2,8 @@
 -include ops/docker/.env.local
 export DEV_IMAGE
 
+php_env ?= dev
+
 DEV_IMAGE ?= dev-tools
 _TTY := $(shell [ -t 0 ] && printf -- '-t')
 _DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --user "$$(id -u):$$(id -g)" $(DEV_IMAGE)
@@ -124,6 +126,13 @@ $(TOOLS_ENSURE_STAMP): $(TOOLS_ENSURE_DEPS)
 	@$(MAKE) --no-print-directory tools-build
 	@mkdir -p $(dir $@)
 	@touch $@
+
+##@ ── Database ────────────────────────────────────────────────────────────────
+
+.PHONY: db-create
+db-create: up-ensure ## Create the database if it does not exist. Override env: make db-create php_env=test
+	@$(call log, dev-tools/bin/db-create --allow-no-creation $(php_env))
+	@dev-tools/bin/db-create --allow-no-creation $(php_env)
 
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 

@@ -771,6 +771,128 @@ install::app::launch() {
 }
 [[ -v TEST_FLAG ]] || readonly -f install::app::launch
 
+# ─── Database ─────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   install::database::create <php_env> [<label>]
+#
+# Description:
+#   Creates the database for the given environment via the make db-create
+#   target (with allow_no_creation=false). Inspects the exit code to provide
+#   the appropriate progress message: created (exit 0), already exists (exit 4),
+#   or error on any other non-zero code.
+#
+# Arguments:
+#   <php_env>  Environment: 'dev' or 'test'
+#   <label>    (optional) Suffix appended to progress messages (e.g. ' for test')
+#
+# Returns:
+#   0 on success (created or already exists)
+#   E_INSTALL_DB_CHECK when the existence check fails
+#   E_INSTALL_DB_CREATE when the CREATE DATABASE query fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   May create the database in the running db container
+#
+# Example:
+#   install::database::create dev
+#   install::database::create test ' for test'
+#--------------------------------------------------
+install::database::create() {
+    local -i exit_status
+    local label
+    local output
+    local php_env
+
+    php_env="$1"
+    label="${2:-}"
+
+    output::print_pending "creating database${label}"
+
+    exit_status=0
+    output="$(db::create "${php_env}" 2>&1)" || exit_status=$?
+
+    case ${exit_status} in
+        0)
+            output::print_success "database created${label}"
+
+            return 0
+            ;;
+        3)
+            output::print_error "creating database${label}" "failed to check database existence${label}" "${output}"
+
+            return "${E_INSTALL_DB_CHECK}"
+            ;;
+        4)
+            output::print_success "database already exists${label}"
+
+            return 0
+            ;;
+        *)
+            output::print_error "creating database${label}" "failed to create database${label}" "${output}"
+
+            return "${E_INSTALL_DB_CREATE}"
+            ;;
+    esac
+}
+[[ -v TEST_FLAG ]] || readonly -f install::database::create
+
+#--------------------------------------------------
+# Function:
+#   install::database <php_env>
+#
+# Description:
+#   Database initialisation for the given environment: create the database
+#   if it does not already exist. Idempotent — safe to re-run.
+#
+#   For php_env=dev  the target database is DB_NAME.
+#   For php_env=test the target database is DB_NAME_test (doctrine appends
+#   dbname_suffix '_test' automatically when APP_ENV=test).
+#
+# Arguments:
+#   <php_env>  Environment to initialise: 'dev' or 'test'
+#
+# Returns:
+#   0 on success
+#   non-zero on any failure
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Creates the database in the running db container
+#
+# Example:
+#   install::database dev
+#   install::database test
+#--------------------------------------------------
+install::database() {
+    local label
+    local php_env
+
+    php_env="$1"
+
+    label=''
+
+    if [[ "${php_env}" == 'test' ]]
+    then
+        label=' for test'
+    fi
+
+    install::database::create "${php_env}" "${label}" || return $?
+}
+[[ -v TEST_FLAG ]] || readonly -f install::database
+
 # ─── Main ─────────────────────────────────────────────────────────────────────
 
 #--------------------------------------------------
@@ -786,8 +908,9 @@ install::app::launch() {
 #   reachable, ensures the shared Traefik reverse proxy is running,
 #   builds the project Docker image, installs the project's PHP
 #   dependencies via Composer, runs the code fixers over the
-#   generated code, generates the JWT key pair, then starts the
-#   project's Docker containers.
+#   generated code, generates the JWT key pair, starts the
+#   project's Docker containers, then creates the application database
+#   for the dev and test environments.
 #
 # Arguments:
 #   <domain>  (optional) Local development domain (e.g. myapp.localhost)
@@ -807,6 +930,8 @@ install::app::launch() {
 #   E_INSTALL_COMPOSER when composer install fails
 #   E_INSTALL_JWT_KEYS when JWT key generation fails
 #   E_INSTALL_LAUNCH when the app containers fail to start
+#   E_INSTALL_DB_CHECK when the database existence check fails
+#   E_INSTALL_DB_CREATE when the database creation fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -827,6 +952,7 @@ install::app::launch() {
 #   May reformat source files via make fix-prettier
 #   Generates the JWT key pair
 #   Starts the Docker containers for the project
+#   Creates the dev and test databases in the running db container
 #
 # Example:
 #   install::main 'myapp.localhost'
@@ -867,6 +993,11 @@ install::main() {
     install::app::fix_code_before_start || true
     install::app::generate_jwt_keys || return $?
     install::app::launch || return $?
+
+    output::print_stage '🗄️' 'Initializing database'
+
+    install::database dev || return $?
+    install::database test || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::main
 
@@ -882,6 +1013,8 @@ fi
 
 # ─── Imports ──────────────────────────────────────────────────────────────────
 
+# shellcheck source=db-create.sh
+source "${PROJECT_ROOT}/dev-tools/lib/db-create.sh"
 # shellcheck source=exit-codes.sh
 source "${PROJECT_ROOT}/dev-tools/lib/exit-codes.sh"
 # shellcheck source=docker.sh

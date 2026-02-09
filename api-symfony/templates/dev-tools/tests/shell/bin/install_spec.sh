@@ -960,6 +960,96 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::database::create
+    # ==========================================================================
+    Describe 'install::database::create'
+
+        db::create() { :; }
+
+        It 'fails when db-create script fails'
+            db::create() { printf 'make output\n'; printf 'make stderr\n' >&2; return 2; }
+
+            When call install::database::create dev
+            The status should equal ${E_INSTALL_DB_CREATE}
+            The stdout should include 'creating database'
+            The stdout should include 'failed to create database'
+            The stdout should include 'make output'
+            The stdout should include 'make stderr'
+            The stderr should be blank
+        End
+
+        It 'shows "failed to check database existence" when db-create script exits 3'
+            db::create() { return 3; }
+
+            When call install::database::create dev
+            The status should equal ${E_INSTALL_DB_CHECK}
+            The stdout should include 'failed to check database existence'
+            The stderr should be blank
+        End
+
+        It 'shows "database already exists" when db-create script exits 4'
+            db::create() { return 4; }
+
+            When call install::database::create dev
+            The status should be success
+            The stdout should include 'database already exists'
+            The stdout should not include 'database created'
+            The stderr should be blank
+        End
+
+        It 'succeeds without a label when db-create script exits 0'
+            When call install::database::create dev
+            The status should be success
+            The stdout should include 'database created'
+            The stdout should not include 'for test'
+            The stderr should be blank
+        End
+
+        It 'succeeds with a label appended to messages'
+            When call install::database::create test ' for test'
+            The status should be success
+            The stdout should include 'database created for test'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
+    # install::database
+    # ==========================================================================
+    Describe 'install::database'
+
+        It 'fails when create fails'
+            install::database::create() { printf 'install::database::create called\n'; return 2; }
+
+            When call install::database dev
+            The status should equal 2
+            The stdout should include 'install::database::create called'
+            The stderr should be blank
+        End
+
+        It 'succeeds for dev: create called with php_env'
+            install::database::create() { printf 'install::database::create %s called\n' "$1"; }
+
+            When call install::database dev
+            The status should be success
+            The stdout should include 'install::database::create dev called'
+            The stdout should not include 'for test'
+            The stderr should be blank
+        End
+
+        It 'succeeds for test: create called with php_env'
+            install::database::create() { printf 'install::database::create %s called\n' "$1"; }
+
+            When call install::database test
+            The status should be success
+            The stdout should include 'install::database::create test called'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::main
     # ==========================================================================
     Describe 'install::main'
@@ -977,6 +1067,7 @@ Describe 'dev-tools/bin/install'
         install::app::fix_code_before_start() { printf 'install::app::fix_code_before_start called\n'; }
         install::app::generate_jwt_keys() { printf 'install::app::generate_jwt_keys called\n'; }
         install::app::launch() { printf 'install::app::launch called\n'; }
+        install::database() { printf 'install::database %s called\n' "$1"; }
 
         It 'fails when it could not stop app'
             install::configure::stop_app() { printf 'install::configure::stop_app called\n'; return ${E_INSTALL_DOCKER_DOWN}; }
@@ -998,6 +1089,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1022,6 +1116,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1045,6 +1142,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1068,6 +1168,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1091,6 +1194,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1114,6 +1220,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1137,6 +1246,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1160,6 +1272,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1183,6 +1298,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1206,6 +1324,9 @@ Describe 'dev-tools/bin/install'
             The stdout should not include 'install::app::fix_code_before_start called'
             The stdout should not include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1229,6 +1350,9 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::app::fix_code_before_start called'
             The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
+            The stdout should include 'Initializing database'
+            The stdout should include 'install::database dev called'
+            The stdout should include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1252,6 +1376,9 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::app::fix_code_before_start called'
             The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1275,6 +1402,67 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::app::fix_code_before_start called'
             The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
+            The stderr should be blank
+        End
+
+        It 'fails when database dev install fails'
+            install::database() {
+                printf 'install::database %s called\n' "$1"
+                [[ "$1" != 'dev' ]] || return ${E_INSTALL_DB_CREATE}
+            }
+
+            When call install::main
+            The status should equal ${E_INSTALL_DB_CREATE}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
+            The stdout should include 'install::app::launch called'
+            The stdout should include 'Initializing database'
+            The stdout should include 'install::database dev called'
+            The stdout should not include 'install::database test called'
+            The stderr should be blank
+        End
+
+        It 'fails when database test install fails'
+            install::database() {
+                printf 'install::database %s called\n' "$1"
+                [[ "$1" != 'test' ]] || return ${E_INSTALL_DB_CREATE}
+            }
+
+            When call install::main
+            The status should equal ${E_INSTALL_DB_CREATE}
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::host_ids called'
+            The stdout should include 'install::configure::postgres_port called'
+            The stdout should include 'install::configure::generate_tls_cert called'
+            The stdout should include 'Building Docker images'
+            The stdout should include 'install::docker::check_reachability called'
+            The stdout should include 'install::docker::traefik called'
+            The stdout should include 'install::docker::build_app_image called'
+            The stdout should include 'install::docker::build_dev_tools_image called'
+            The stdout should include 'Starting application'
+            The stdout should include 'install::app::composer_install called'
+            The stdout should include 'install::app::fix_code_before_start called'
+            The stdout should include 'install::app::generate_jwt_keys called'
+            The stdout should include 'install::app::launch called'
+            The stdout should include 'Initializing database'
+            The stdout should include 'install::database dev called'
+            The stdout should include 'install::database test called'
             The stderr should be blank
         End
 
@@ -1296,6 +1484,9 @@ Describe 'dev-tools/bin/install'
             The stdout should include 'install::app::fix_code_before_start called'
             The stdout should include 'install::app::generate_jwt_keys called'
             The stdout should include 'install::app::launch called'
+            The stdout should include 'Initializing database'
+            The stdout should include 'install::database dev called'
+            The stdout should include 'install::database test called'
             The stderr should be blank
         End
 
