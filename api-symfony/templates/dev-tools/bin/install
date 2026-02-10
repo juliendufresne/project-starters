@@ -846,11 +846,64 @@ install::database::create() {
 
 #--------------------------------------------------
 # Function:
+#   install::database::bootstrap_roles <php_env> [<label>]
+#
+# Description:
+#   Bootstraps PostgreSQL roles and schema via the make db-roles-setup target.
+#   Idempotent — safe to re-run.
+#
+# Arguments:
+#   <php_env>  Environment: 'dev' or 'test'
+#   <label>    (optional) Suffix appended to progress messages (e.g. ' for test')
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DB_ROLES when the make target fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Creates roles and the non-public schema in the running db container
+#
+# Example:
+#   install::database::bootstrap_roles dev
+#   install::database::bootstrap_roles test ' for test'
+#--------------------------------------------------
+install::database::bootstrap_roles() {
+    local label
+    local output
+    local php_env
+
+    php_env="$1"
+    label="${2:-}"
+
+    output::print_pending "bootstrapping database roles and schema${label}"
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory db-roles-setup php_env="${php_env}" 2>&1)"
+    then
+        output::print_error "bootstrapping database roles and schema${label}" \
+            "failed to bootstrap database roles${label}" \
+            "${output}"
+
+        return "${E_INSTALL_DB_ROLES}"
+    fi
+
+    output::print_success "database roles and schema bootstrapped${label}"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::database::bootstrap_roles
+
+#--------------------------------------------------
+# Function:
 #   install::database <php_env>
 #
 # Description:
 #   Database initialisation for the given environment: create the database
-#   if it does not already exist. Idempotent — safe to re-run.
+#   if it does not already exist, then bootstrap roles and schema. Idempotent —
+#   safe to re-run.
 #
 #   For php_env=dev  the target database is DB_NAME.
 #   For php_env=test the target database is DB_NAME_test (doctrine appends
@@ -870,7 +923,8 @@ install::database::create() {
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
-#   Creates the database in the running db container
+#   Creates the database and bootstraps roles and the non-public schema in the
+#   running db container
 #
 # Example:
 #   install::database dev
@@ -890,6 +944,7 @@ install::database() {
     fi
 
     install::database::create "${php_env}" "${label}" || return $?
+    install::database::bootstrap_roles "${php_env}" "${label}" || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::database
 
@@ -932,6 +987,7 @@ install::database() {
 #   E_INSTALL_LAUNCH when the app containers fail to start
 #   E_INSTALL_DB_CHECK when the database existence check fails
 #   E_INSTALL_DB_CREATE when the database creation fails
+#   E_INSTALL_DB_ROLES when database role bootstrapping fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -952,7 +1008,7 @@ install::database() {
 #   May reformat source files via make fix-prettier
 #   Generates the JWT key pair
 #   Starts the Docker containers for the project
-#   Creates the dev and test databases in the running db container
+#   Creates the dev and test databases and bootstraps their roles and schema
 #
 # Example:
 #   install::main 'myapp.localhost'

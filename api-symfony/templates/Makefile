@@ -134,6 +134,11 @@ db-create: up-ensure ## Create the database if it does not exist. Override env: 
 	@$(call log, dev-tools/bin/db-create --allow-no-creation $(php_env))
 	@dev-tools/bin/db-create --allow-no-creation $(php_env)
 
+.PHONY: db-roles-setup
+db-roles-setup: up-ensure ## Bootstrap PostgreSQL roles and schema in the database. Override env: make db-roles-setup php_env=test
+	@$(call log, dev-tools/bin/db-roles-setup $(php_env))
+	@dev-tools/bin/db-roles-setup $(php_env)
+
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
 .PHONY: lint

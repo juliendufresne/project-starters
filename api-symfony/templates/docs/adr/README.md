@@ -11,10 +11,11 @@ a new ADR documents the replacement decision.
 
 ## Index
 
-| ADR     | Title                                                                               | Status   | Date            |
-| ------- | ----------------------------------------------------------------------------------- | -------- | --------------- |
-| ADR-004 | [Runtime env injection — no `composer dump-env prod`](004-runtime-env-injection.md) | Accepted | Project Startup |
-| ADR-009 | [FrankenPHP as PHP runtime (worker mode)](009-frankenphp-runtime.md)                | Accepted | Project Startup |
+| ADR     | Title                                                                                      | Status   | Date            |
+| ------- | ------------------------------------------------------------------------------------------ | -------- | --------------- |
+| ADR-004 | [Runtime env injection — no `composer dump-env prod`](004-runtime-env-injection.md)        | Accepted | Project Startup |
+| ADR-009 | [FrankenPHP as PHP runtime (worker mode)](009-frankenphp-runtime.md)                       | Accepted | Project Startup |
+| ADR-010 | [PostgreSQL role separation and Row-Level Security](010-postgresql-role-separation-rls.md) | Accepted | Project Startup |
 
 ## How to add a new ADR
 
