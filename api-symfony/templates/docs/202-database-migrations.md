@@ -1,6 +1,6 @@
 # 105 — Database Migrations
 
-This guide covers everything a developer needs to write and run database
+This guide covers everything a developer needs to write, run, and test database
 migrations. The project uses Doctrine Migrations with a custom base class that
 injects environment-specific values so migration files stay free of hardcoded
 schema names and role names.
@@ -201,8 +201,21 @@ $this->grantFunctionPrivileges('calculate_total(integer, integer)');
 
 ## Running migrations locally
 
-Migrations in the local Docker environment target the local PostgreSQL
-container.
+The preferred way to run migrations locally is via `make db-migrate`, which
+runs Doctrine migrations inside the app container using the admin connection:
+
+```bash
+make db-migrate
+```
+
+To target the test database instead:
+
+```bash
+make db-migrate php_env=test
+```
+
+You can also invoke Doctrine's console commands directly inside the app
+container:
 
 ```bash
 php bin/console doctrine:migrations:migrate --no-interaction

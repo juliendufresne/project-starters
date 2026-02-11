@@ -1,5 +1,8 @@
 -include ops/docker/.env
 -include ops/docker/.env.local
+-include .env
+-include .env.local
+export ADMIN_DATABASE_URL
 export DEV_IMAGE
 
 php_env ?= dev
@@ -11,6 +14,7 @@ _DOCKER_DEV_TOOLS_RUN = docker run --rm $(_TTY) -v "$$(pwd):/work" -w /work --us
 COMPOSE_WITH_ENV_FILES := docker compose --env-file ops/docker/.env$(if $(wildcard ops/docker/.env.local), --env-file ops/docker/.env.local,) -f ops/docker/compose.yaml
 COMPOSE_RUN            := $(COMPOSE_WITH_ENV_FILES) run --rm --no-deps
 COMPOSE_RUN_APP        := $(COMPOSE_RUN) app
+COMPOSE_EXEC           := docker compose -f ops/docker/compose.yaml exec
 
 comma := ,
 
@@ -138,6 +142,15 @@ db-create: up-ensure ## Create the database if it does not exist. Override env: 
 db-roles-setup: up-ensure ## Bootstrap PostgreSQL roles and schema in the database. Override env: make db-roles-setup php_env=test
 	@$(call log, dev-tools/bin/db-roles-setup $(php_env))
 	@dev-tools/bin/db-roles-setup $(php_env)
+
+.PHONY: db-migrate
+db-migrate: up-ensure vendor/autoload.php ## Run Doctrine migrations (idempotent). Override env with: make db-migrate php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=$(php_env) -e XDEBUG_MODE=off -e DATABASE_URL="$(ADMIN_DATABASE_URL)" app,bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration)
+	@$(COMPOSE_EXEC) \
+		-e APP_ENV=$(php_env) \
+		-e XDEBUG_MODE=off \
+		-e DATABASE_URL=$(ADMIN_DATABASE_URL) \
+		app bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 

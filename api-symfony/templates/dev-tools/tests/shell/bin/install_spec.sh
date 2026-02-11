@@ -1051,6 +1051,55 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::database::migrate
+    # ==========================================================================
+    Describe 'install::database::migrate'
+
+        It 'fails when make db-migrate fails'
+            make() { printf 'make output\n'; printf 'make stderr\n' >&2; return 2; }
+
+            When call install::database::migrate dev
+            The status should equal ${E_INSTALL_DB_MIGRATE}
+            The stdout should include 'running database migrations'
+            The stdout should include 'failed to run database migrations'
+            The stdout should include 'make output'
+            The stdout should include 'make stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds without a label'
+            make() { printf 'make output\n'; printf 'make stderr\n' >&2; }
+
+            When call install::database::migrate dev
+            The status should be success
+            The stdout should include 'database migrations applied'
+            The stdout should not include 'for test'
+            The stdout should not include 'make output'
+            The stdout should not include 'make stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds with a label appended to messages'
+            make() { :; }
+
+            When call install::database::migrate test ' for test'
+            The status should be success
+            The stdout should include 'database migrations applied for test'
+            The stderr should be blank
+        End
+
+        It 'passes php_env argument to make'
+            make() { printf '%s\n' "${*}"; return 1; }
+
+            When call install::database::migrate test ' for test'
+            The status should equal ${E_INSTALL_DB_MIGRATE}
+            The stdout should include 'php_env=test'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::database
     # ==========================================================================
     Describe 'install::database'
@@ -1075,14 +1124,29 @@ Describe 'dev-tools/bin/install'
             The stderr should be blank
         End
 
+        It 'fails when migrate fails'
+            install::database::create() { printf 'install::database::create called\n'; }
+            install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles called\n'; }
+            install::database::migrate() { printf 'install::database::migrate called\n'; return 3; }
+
+            When call install::database dev
+            The status should equal 3
+            The stdout should include 'install::database::create called'
+            The stdout should include 'install::database::bootstrap_roles called'
+            The stdout should include 'install::database::migrate called'
+            The stderr should be blank
+        End
+
         It 'succeeds for dev: sub-functions called with php_env'
             install::database::create() { printf 'install::database::create %s called\n' "$1"; }
             install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles %s called\n' "$1"; }
+            install::database::migrate() { printf 'install::database::migrate %s called\n' "$1"; }
 
             When call install::database dev
             The status should be success
             The stdout should include 'install::database::create dev called'
             The stdout should include 'install::database::bootstrap_roles dev called'
+            The stdout should include 'install::database::migrate dev called'
             The stdout should not include 'for test'
             The stderr should be blank
         End
@@ -1090,11 +1154,13 @@ Describe 'dev-tools/bin/install'
         It 'succeeds for test: sub-functions called with php_env'
             install::database::create() { printf 'install::database::create %s called\n' "$1"; }
             install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles %s called\n' "$1"; }
+            install::database::migrate() { printf 'install::database::migrate %s called\n' "$1"; }
 
             When call install::database test
             The status should be success
             The stdout should include 'install::database::create test called'
             The stdout should include 'install::database::bootstrap_roles test called'
+            The stdout should include 'install::database::migrate test called'
             The stderr should be blank
         End
 

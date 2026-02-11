@@ -898,12 +898,65 @@ install::database::bootstrap_roles() {
 
 #--------------------------------------------------
 # Function:
+#   install::database::migrate <php_env> [<label>]
+#
+# Description:
+#   Run Doctrine migrations via the Makefile db-migrate target. Delegates
+#   DATABASE_URL construction and APP_ENV injection to the Makefile, which
+#   applies dbname_suffix '_test' automatically when php_env=test.
+#
+# Arguments:
+#   <php_env>  PHP environment passed as php_env to make ('dev' or 'test')
+#   <label>    (optional) Suffix appended to progress messages (e.g. ' for test')
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DB_MIGRATE when the make target fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Runs database migrations inside the running app container
+#
+# Example:
+#   install::database::migrate dev
+#   install::database::migrate test ' for test'
+#--------------------------------------------------
+install::database::migrate() {
+    local label
+    local output
+    local php_env
+
+    php_env="$1"
+    label="${2:-}"
+
+    output::print_pending "running database migrations${label}"
+
+    if ! output="$(make -C "${PROJECT_ROOT}" --no-print-directory db-migrate php_env="${php_env}" 2>&1)"
+    then
+        output::print_error "running database migrations${label}" \
+            "failed to run database migrations${label}" \
+            "${output}"
+
+        return "${E_INSTALL_DB_MIGRATE}"
+    fi
+
+    output::print_success "database migrations applied${label}"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::database::migrate
+
+#--------------------------------------------------
+# Function:
 #   install::database <php_env>
 #
 # Description:
 #   Database initialisation for the given environment: create the database
-#   if it does not already exist, then bootstrap roles and schema. Idempotent —
-#   safe to re-run.
+#   if it does not already exist, bootstrap roles and schema, then run
+#   migrations. Idempotent — safe to re-run.
 #
 #   For php_env=dev  the target database is DB_NAME.
 #   For php_env=test the target database is DB_NAME_test (doctrine appends
@@ -923,8 +976,8 @@ install::database::bootstrap_roles() {
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
-#   Creates the database and bootstraps roles and the non-public schema in the
-#   running db container
+#   Creates the database, bootstraps roles and the non-public schema, and runs
+#   migrations in the running db and app containers
 #
 # Example:
 #   install::database dev
@@ -945,6 +998,7 @@ install::database() {
 
     install::database::create "${php_env}" "${label}" || return $?
     install::database::bootstrap_roles "${php_env}" "${label}" || return $?
+    install::database::migrate "${php_env}" "${label}" || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::database
 
@@ -988,6 +1042,7 @@ install::database() {
 #   E_INSTALL_DB_CHECK when the database existence check fails
 #   E_INSTALL_DB_CREATE when the database creation fails
 #   E_INSTALL_DB_ROLES when database role bootstrapping fails
+#   E_INSTALL_DB_MIGRATE when database migrations fail
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -1008,7 +1063,8 @@ install::database() {
 #   May reformat source files via make fix-prettier
 #   Generates the JWT key pair
 #   Starts the Docker containers for the project
-#   Creates the dev and test databases and bootstraps their roles and schema
+#   Creates the dev and test databases, bootstraps their roles and schema, and
+#   runs their migrations
 #
 # Example:
 #   install::main 'myapp.localhost'
