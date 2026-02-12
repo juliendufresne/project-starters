@@ -27,6 +27,11 @@ deptrac:
         - type: php_internal
           value: 'Exception|RuntimeException|LogicException|InvalidArgumentException'
 
+    - name: PHP_Throwable
+      collectors:
+        - type: php_internal
+          value: 'Throwable'
+
     - name: PHP_Reflection
       collectors:
         - type: php_internal
@@ -35,6 +40,15 @@ deptrac:
     # =====================================================
     # Selective Vendors
     # =====================================================
+
+    - name: Vendor_ApiDoc
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - nelmio/api-doc-bundle
+            - zircote/swagger-php
 
     - name: Vendor_Doctrine
       collectors:
@@ -101,6 +115,29 @@ deptrac:
       collectors:
         - type: directory
           value: src/SharedKernel/Infrastructure/.*
+
+    # =====================================================
+    # Health Check Context
+    # =====================================================
+    #    - name: HealthCheck_Domain
+    #      collectors:
+    #        - type: directory
+    #          value: src/HealthCheck/Domain/.*
+
+    - name: HealthCheck_Application
+      collectors:
+        - type: directory
+          value: src/HealthCheck/Application/.*
+
+    - name: HealthCheck_Infrastructure
+      collectors:
+        - type: directory
+          value: src/HealthCheck/Infrastructure/.*
+
+    - name: HealthCheck_Presentation
+      collectors:
+        - type: directory
+          value: src/HealthCheck/Presentation/.*
 
   ruleset:
     # =====================================================
@@ -206,3 +243,18 @@ deptrac:
       - Vendor_PSR_Log
       - Vendor_Monolog
       - PHP_Exceptions
+
+    # =====================================================
+    # HealthCheck Context
+    # =====================================================
+
+    HealthCheck_Infrastructure:
+      - HealthCheck_Application
+      - Vendor_Doctrine
+      - PHP_Throwable
+
+    HealthCheck_Presentation:
+      - HealthCheck_Application
+      - SharedKernel_Application
+      - Vendor_ApiDoc
+      - Vendor_HTTP

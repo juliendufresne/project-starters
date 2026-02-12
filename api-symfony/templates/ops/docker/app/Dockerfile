@@ -166,3 +166,6 @@ RUN mkdir -p /app/var /data/caddy/locks /config/caddy && \
     chown -R app:app /app/var /data /config
 
 USER app
+
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
+    CMD wget -q -O /dev/null http://localhost:${PORT:-80}/health || exit 1

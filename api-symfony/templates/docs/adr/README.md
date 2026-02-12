@@ -13,7 +13,10 @@ a new ADR documents the replacement decision.
 
 | ADR     | Title                                                                                      | Status   | Date            |
 | ------- | ------------------------------------------------------------------------------------------ | -------- | --------------- |
+| ADR-001 | [JSON field naming](001-json-field-naming.md)                                              | Accepted | Project Startup |
+| ADR-002 | [Hexagonal architecture with pragmatic DDD](002-hexagonal-architecture.md)                 | Accepted | Project Startup |
 | ADR-004 | [Runtime env injection — no `composer dump-env prod`](004-runtime-env-injection.md)        | Accepted | Project Startup |
+| ADR-005 | [API versioning strategy (URL path versioning)](005-api-versioning.md)                     | Accepted | Project Startup |
 | ADR-009 | [FrankenPHP as PHP runtime (worker mode)](009-frankenphp-runtime.md)                       | Accepted | Project Startup |
 | ADR-010 | [PostgreSQL role separation and Row-Level Security](010-postgresql-role-separation-rls.md) | Accepted | Project Startup |
 
