@@ -12,6 +12,10 @@ services:
     arguments:
       $bus: '@command.bus'
 
+  App\SharedKernel\Infrastructure\EventSubscriber\ProblemDetailsExceptionSubscriber:
+    arguments:
+      $debug: '%kernel.debug%'
+
   App\SharedKernel\Infrastructure\Doctrine\SearchPathMiddleware:
     arguments:
       $schema: '%env(DB_SCHEMA)%'

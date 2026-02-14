@@ -73,6 +73,7 @@ deptrac:
             - symfony/http-kernel
             - symfony/routing
             - symfony/event-dispatcher
+            - symfony/validator
 
     - name: Vendor_Messenger
       collectors:
@@ -233,9 +234,11 @@ deptrac:
 
     SharedKernel_Domain:
       - PHP_DateTime
+      - PHP_Exceptions
       - PHP_Reflection
 
     SharedKernel_Infrastructure:
+      - SharedKernel_Domain
       - SharedKernel_Application
       - Vendor_Doctrine
       - Vendor_HTTP
@@ -243,6 +246,7 @@ deptrac:
       - Vendor_PSR_Log
       - Vendor_Monolog
       - PHP_Exceptions
+      - PHP_Throwable
 
     # =====================================================
     # HealthCheck Context
