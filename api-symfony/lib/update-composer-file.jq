@@ -19,5 +19,6 @@
 | .scripts."php-cs-fixer" //= "php-cs-fixer --config=./dev-tools/.php-cs-fixer.dist.php"
 | .scripts."phpstan" //= "phpstan --configuration=./dev-tools/phpstan.dist.neon --memory-limit=512M"
 | .scripts."phpunit" //= "phpunit --configuration=dev-tools/phpunit.dist.xml"
+| .scripts."test-integration" //= "@phpunit --testsuite Integration"
 | .scripts."test-unit" //= "@phpunit --testsuite Unit"
 | .scripts |= (to_entries | sort_by(.key) | from_entries)

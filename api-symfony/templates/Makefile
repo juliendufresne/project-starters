@@ -164,7 +164,7 @@ fix: fix-php fix-prettier ## Run all auto-fixers
 test: test-php test-shell ## Run the full test suite
 
 .PHONY: test-php
-test-php: test-php-unit ## Run the full PHP test suite
+test-php: test-php-unit test-php-integration ## Run the full PHP test suite
 
 .PHONY: coverage
 coverage: coverage-php coverage-shell ## Run the full coverage suite
@@ -247,6 +247,12 @@ lint-shell: tools-ensure ## Lint shell scripts with shellcheck
 test-php-unit: vendor/autoload.php ## Run unit tests only
 	@$(call log_c, $(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-unit)
 	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-unit
+
+.PHONY: test-php-integration
+test-php-integration: up-ensure vendor/autoload.php ## Run integration tests only (real DB)
+	@$(MAKE) --no-print-directory db-migrate php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-integration)
+	@$(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-integration
 
 # Useful options:
 # -p to show the 10 slowest (or --profile-limit N for N slowest)

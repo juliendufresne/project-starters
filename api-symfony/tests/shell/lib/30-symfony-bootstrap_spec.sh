@@ -352,6 +352,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
 					        "post-update-cmd": [
 					            "@auto-scripts"
 					        ],
+					        "test-integration": "@phpunit --testsuite Integration",
 					        "test-unit": "@phpunit --testsuite Unit"
 					    },
 					    "conflict": {
