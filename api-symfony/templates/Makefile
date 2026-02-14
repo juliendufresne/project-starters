@@ -164,7 +164,7 @@ fix: fix-php fix-prettier ## Run all auto-fixers
 test: test-php test-shell ## Run the full test suite
 
 .PHONY: test-php
-test-php: test-php-unit test-php-integration ## Run the full PHP test suite
+test-php: test-php-unit test-php-integration test-php-functional ## Run the full PHP test suite
 
 .PHONY: coverage
 coverage: coverage-php coverage-shell ## Run the full coverage suite
@@ -253,6 +253,12 @@ test-php-integration: up-ensure vendor/autoload.php ## Run integration tests onl
 	@$(MAKE) --no-print-directory db-migrate php_env=test
 	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-integration)
 	@$(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-integration
+
+.PHONY: test-php-functional
+test-php-functional: up-ensure vendor/autoload.php ## Run functional tests only
+	@$(MAKE) --no-print-directory db-migrate php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-functional)
+	@$(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-functional
 
 # Useful options:
 # -p to show the 10 slowest (or --profile-limit N for N slowest)

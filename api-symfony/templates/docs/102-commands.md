@@ -30,8 +30,8 @@ you need.
 ## Dev-tools
 
 The dev toolbox image (`dev-tools`) bundles tools that run outside the app
-container: shellcheck and Prettier. Lint and test targets build it automatically
-when needed.
+container: shellcheck, Prettier, and shellspec. Lint and test targets build it
+automatically when needed.
 
 | Command            | Description                                                        | When to use                                       |
 | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------- |
@@ -68,13 +68,15 @@ when needed.
 
 ## Test
 
-| Command                 | Description                                                 | When to use                                |
-| ----------------------- | ----------------------------------------------------------- | ------------------------------------------ |
-| `make test`             | Run all test suites: `test-shell`, `test-php`               | Full regression check                      |
-| `make test-php`         | Run all PHP tests: unit only                                | After PHP changes                          |
-| `make test-php-unit`    | Run the PHPUnit Unit suite only                             | Fast feedback on business logic changes    |
-| `make test-shell`       | Run the shellspec suite for all scripts in `dev-tools/bin/` | After editing shell scripts                |
-| `make test-shell-focus` | Run only shellspec examples prefixed with `f`               | Focused debugging of a specific shell test |
+| Command                     | Description                                                 | When to use                                            |
+| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ |
+| `make test`                 | Run all test suites: `test-shell`, `test-php`               | Full regression check; also run by the `pre-push` hook |
+| `make test-php`             | Run all PHP tests: unit + integration + functional          | After PHP changes                                      |
+| `make test-php-unit`        | Run the PHPUnit Unit suite only                             | Fast feedback on business logic changes                |
+| `make test-php-integration` | Run integration tests only (real DB)                        | Testing database and infrastructure layers             |
+| `make test-php-functional`  | Run the PHPUnit Functional suite only                       | Testing HTTP endpoints and integration points          |
+| `make test-shell`           | Run the shellspec suite for all scripts in `dev-tools/bin/` | After editing shell scripts                            |
+| `make test-shell-focus`     | Run only shellspec examples prefixed with `f`               | Focused debugging of a specific shell test             |
 
 > Tests always run with `XDEBUG_MODE=off` (enforced in the Makefile) regardless
 > of `.env.local`, preventing performance regressions from Xdebug overhead.
@@ -87,11 +89,12 @@ when needed.
 | `make coverage-php`   | Run PHPUnit Unit suite with coverage; exits non-zero if below `COVERAGE_THRESHOLD` | Verifying PHP coverage before push          |
 | `make coverage-shell` | Run shellspec with kcov coverage for scripts                                       | Checking shell test coverage                |
 
-> `COVERAGE_THRESHOLD` is set in `.env` (default: `100`). Do not lower it in
-> `.env.local`.
+> `COVERAGE_THRESHOLD` is set in `.env` (default: `100`). The `pre-push` hook
+> enforces this value — do not lower it in `.env.local`.
 
 ## Misc
 
-| Command     | Description                                       | When to use                          |
-| ----------- | ------------------------------------------------- | ------------------------------------ |
-| `make help` | Show all available make targets with descriptions | Quick reminder of available commands |
+| Command        | Description                                       | When to use                                                |
+| -------------- | ------------------------------------------------- | ---------------------------------------------------------- |
+| `make openapi` | Export OpenAPI spec to `var/openapi.json`         | After adding or changing API endpoints; requires `make up` |
+| `make help`    | Show all available make targets with descriptions | Quick reminder of available commands                       |
