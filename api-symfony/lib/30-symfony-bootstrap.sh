@@ -290,8 +290,8 @@ symfony::bootstrap::customize_composer() {
 #   via docker compose run. Installs the Lexik JWT authentication
 #   bundle, the Nelmio API documentation bundle, the Nelmio CORS
 #   bundle, the Symfony Messenger component, the Symfony Monolog
-#   bundle, the Symfony ORM pack and the Symfony Validator
-#   component.
+#   bundle, the Symfony ORM pack, the Symfony Uid component and
+#   the Symfony Validator component.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -331,6 +331,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('symfony/messenger')
     command_args+=('symfony/monolog-bundle')
     command_args+=('symfony/orm-pack')
+    command_args+=('symfony/uid')
     command_args+=('symfony/validator')
 
     if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
