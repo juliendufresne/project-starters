@@ -20,6 +20,7 @@ a new ADR documents the replacement decision.
 | ADR-009 | [FrankenPHP as PHP runtime (worker mode)](009-frankenphp-runtime.md)                       | Accepted | Project Startup |
 | ADR-010 | [PostgreSQL role separation and Row-Level Security](010-postgresql-role-separation-rls.md) | Accepted | Project Startup |
 | ADR-011 | [HTTP error responses — RFC 9457 Problem Details](011-problem-details-errors.md)           | Accepted | Project Startup |
+| ADR-013 | [PostgreSQL (Doctrine DBAL) as cache backend](013-cache-backend.md)                        | Accepted | Project Startup |
 
 ## How to add a new ADR
 

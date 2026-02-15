@@ -332,6 +332,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('symfony/messenger')
     command_args+=('symfony/monolog-bundle')
     command_args+=('symfony/orm-pack')
+    command_args+=('symfony/rate-limiter')
     command_args+=('symfony/security-bundle')
     command_args+=('symfony/serializer-pack')
     command_args+=('symfony/uid')
