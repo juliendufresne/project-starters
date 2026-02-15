@@ -237,6 +237,10 @@ deptrac:
       - PHP_Exceptions
       - PHP_Reflection
 
+    SharedKernel_Application:
+      - SharedKernel_Domain
+      - PHP_Exceptions
+
     SharedKernel_Infrastructure:
       - SharedKernel_Domain
       - SharedKernel_Application
