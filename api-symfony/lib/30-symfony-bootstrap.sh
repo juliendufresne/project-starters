@@ -291,7 +291,8 @@ symfony::bootstrap::customize_composer() {
 #   bundle, the Nelmio API documentation bundle, the Nelmio CORS
 #   bundle, the Symfony Messenger component, the Symfony Monolog
 #   bundle, the Symfony ORM pack, the Symfony Security bundle,
-#   the Symfony Uid component and the Symfony Validator component.
+#   the Symfony Serializer pack, the Symfony Uid component and
+#   the Symfony Validator component.
 #
 # Arguments:
 #   <install-dir>  The directory where the project is installed
@@ -332,6 +333,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('symfony/monolog-bundle')
     command_args+=('symfony/orm-pack')
     command_args+=('symfony/security-bundle')
+    command_args+=('symfony/serializer-pack')
     command_args+=('symfony/uid')
     command_args+=('symfony/validator')
 
