@@ -140,6 +140,14 @@ deptrac:
         - type: directory
           value: src/HealthCheck/Presentation/.*
 
+    # =====================================================
+    # User Bounded Context
+    # =====================================================
+    - name: User_Domain
+      collectors:
+        - type: directory
+          value: src/User/Domain/.*
+
   ruleset:
     # =====================================================
     # Bounded-context dependency template (reference, not enforced)
@@ -266,3 +274,10 @@ deptrac:
       - SharedKernel_Application
       - Vendor_ApiDoc
       - Vendor_HTTP
+
+    # =====================================================
+    # User Bounded Context
+    # =====================================================
+    User_Domain:
+      - SharedKernel_Domain
+      - PHP_DateTime
