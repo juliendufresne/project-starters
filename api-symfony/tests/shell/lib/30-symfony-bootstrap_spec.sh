@@ -188,6 +188,33 @@ Describe 'lib/30-symfony-bootstrap.sh'
     End
 
     # ==========================================================================
+    # symfony::bootstrap::set_extension_constraints
+    # ==========================================================================
+    Describe 'symfony::bootstrap::set_extension_constraints'
+
+        It 'shows a successful message when extension constraints are added'
+            symfony::bootstrap::docker_compose_run() { :; }
+
+            When call symfony::bootstrap::set_extension_constraints /tmp
+            The status should be success
+            The stdout should include 'PHP extension constraints added'
+            The stderr should be blank
+        End
+
+        It 'fails when symfony::bootstrap::docker_compose_run fails'
+            symfony::bootstrap::docker_compose_run() { printf 'composer require error\n'; return 1; }
+
+            When call symfony::bootstrap::set_extension_constraints /tmp
+            The status should equal "${E_EXTENSION_CONSTRAINT}"
+            The stdout should include 'adding PHP extension constraints'
+            The stdout should include '$ composer require ext-mbstring:*'
+            The stdout should include 'composer require error'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # symfony::bootstrap::customize_composer
     # ==========================================================================
     Describe 'symfony::bootstrap::customize_composer'
@@ -858,6 +885,7 @@ Describe 'lib/30-symfony-bootstrap.sh'
         output::print_stage() { :; }
         symfony::bootstrap::create_project() { :; }
         symfony::bootstrap::set_php_constraint() { :; }
+        symfony::bootstrap::set_extension_constraints() { :; }
         symfony::bootstrap::customize_composer() { :; }
         symfony::bootstrap::install_packages() { :; }
         symfony::bootstrap::patch_framework_config() { :; }
@@ -889,6 +917,15 @@ Describe 'lib/30-symfony-bootstrap.sh'
 
             When call symfony::bootstrap::main /tmp
             The status should equal "${E_PHP_VERSION}"
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails and returns symfony::bootstrap::set_extension_constraints error code when it fails'
+            symfony::bootstrap::set_extension_constraints() { return "${E_EXTENSION_CONSTRAINT}"; }
+
+            When call symfony::bootstrap::main /tmp
+            The status should equal "${E_EXTENSION_CONSTRAINT}"
             The stdout should be blank
             The stderr should be blank
         End

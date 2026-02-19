@@ -360,6 +360,7 @@ setup::main::print_summary() {
 #   E_TRAEFIK when Traefik failed to start
 #   E_COMPOSER_SKELETON when Symfony skeleton install failed
 #   E_PHP_VERSION when PHP version detection or constraint config failed
+#   E_EXTENSION_CONSTRAINT when PHP extension constraint config failed
 #   E_COMPOSER_CUSTOMIZATION when Customization of composer.json failed
 #   E_COMPOSER_REQUIRE when Production packages installation failed
 #   E_COMPOSER_REQUIRE_DEV when Development packages installation failed

@@ -27,19 +27,20 @@ Bootstrap a new Symfony project from the starter template.
   {RED}11{RESET}  Traefik failed to start
   {RED}12{RESET}  Symfony skeleton install failed
   {RED}13{RESET}  PHP version detection or constraint config failed
-  {RED}14{RESET}  Customization of composer.json failed
-  {RED}15{RESET}  Production packages installation failed
-  {RED}16{RESET}  Development packages installation failed
-  {RED}17{RESET}  Ordering keys of composer.json according to schema failed
-  {RED}18{RESET}  Disabling flex community recipes failed
-  {RED}19{RESET}  Updating composer.json to latest packages patch version failed
-  {RED}20{RESET}  Removing some useless scaffold files and directories fail
-  {RED}21{RESET}  Reconciliation of .env file failed
-  {RED}22{RESET}  Reconciliation of .gitignore file failed
-  {RED}23{RESET}  Missing an expected generated file
-  {RED}24{RESET}  Wrong content for a generated file that we want to modify/remove
-  {RED}25{RESET}  Wrong content for a generated file that was not expected to be generated
-  {RED}26{RESET}  Project setup script failed
+  {RED}14{RESET}  PHP extension constraint config failed
+  {RED}15{RESET}  Customization of composer.json failed
+  {RED}16{RESET}  Production packages installation failed
+  {RED}17{RESET}  Development packages installation failed
+  {RED}18{RESET}  Ordering keys of composer.json according to schema failed
+  {RED}19{RESET}  Disabling flex community recipes failed
+  {RED}20{RESET}  Updating composer.json to latest packages patch version failed
+  {RED}21{RESET}  Removing some useless scaffold files and directories fail
+  {RED}22{RESET}  Reconciliation of .env file failed
+  {RED}23{RESET}  Reconciliation of .gitignore file failed
+  {RED}24{RESET}  Missing an expected generated file
+  {RED}25{RESET}  Wrong content for a generated file that we want to modify/remove
+  {RED}26{RESET}  Wrong content for a generated file that was not expected to be generated
+  {RED}27{RESET}  Project setup script failed
 
 {BOLD}Examples:{RESET}
   bin/setup {ORANGE}../my-project{RESET}

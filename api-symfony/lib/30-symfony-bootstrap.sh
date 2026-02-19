@@ -213,6 +213,59 @@ symfony::bootstrap::set_php_constraint() {
 
 #--------------------------------------------------
 # Function:
+#   symfony::bootstrap::set_extension_constraints <install-dir>
+#
+# Description:
+#   Add ext-mbstring:* to the require section of scaffold/composer.json
+#   via composer require so the scaffold project documents its PHP
+#   extension requirements.
+#
+# Arguments:
+#   <install-dir>  The directory where the project is installed
+#
+# Returns:
+#   0 when the constraint is added successfully
+#   E_EXTENSION_CONSTRAINT when the composer require command fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   E_EXTENSION_CONSTRAINT (read)
+#
+# Side Effects:
+#   Adds ext-mbstring:* to the require section of scaffold/composer.json
+#
+# Example:
+#   symfony::bootstrap::set_extension_constraints ~/my-new-project
+#--------------------------------------------------
+symfony::bootstrap::set_extension_constraints() {
+    local -a command_args
+    local install_dir
+    local output
+
+    output::print_pending 'adding PHP extension constraints'
+
+    install_dir="$1"
+    command_args=()
+    command_args+=('composer' '--working-dir=/app/scaffold')
+    command_args+=('require' '--no-update' '--no-interaction' 'ext-mbstring:*')
+
+    if ! output="$(symfony::bootstrap::docker_compose_run "${install_dir}" "${command_args[@]}" 2>&1)"
+    then
+        output::print_error 'adding PHP extension constraints' \
+            '$ composer require ext-mbstring:*' \
+            "${output}"
+
+        return "${E_EXTENSION_CONSTRAINT}"
+    fi
+
+    output::print_success 'PHP extension constraints added'
+}
+[[ -v TEST_FLAG ]] || readonly -f symfony::bootstrap::set_extension_constraints
+
+#--------------------------------------------------
+# Function:
 #   symfony::bootstrap::customize_composer <install-dir>
 #
 # Description:
@@ -762,6 +815,7 @@ symfony::bootstrap::remove_composer_files() {
 #   0 when the bootstrap completes successfully
 #   E_COMPOSER_SKELETON when the Symfony skeleton install fails
 #   E_PHP_VERSION when PHP version detection or constraint config fails
+#   E_EXTENSION_CONSTRAINT when extension constraint config fails
 #   E_COMPOSER_CUSTOMIZATION when customization of composer.json fails
 #   E_COMPOSER_REQUIRE when production package install fails
 #   E_COMPOSER_REQUIRE_DEV when dev package install fails
@@ -779,6 +833,7 @@ symfony::bootstrap::remove_composer_files() {
 #   E_COMPOSER_REQUIRE_DEV   (read)
 #   E_COMPOSER_SKELETON      (read)
 #   E_DISABLE_FLEX_CONTRIB   (read)
+#   E_EXTENSION_CONSTRAINT   (read)
 #   E_FORMAT_COMPOSER_KEYS   (read)
 #   E_PHP_VERSION            (read)
 #
@@ -786,6 +841,7 @@ symfony::bootstrap::remove_composer_files() {
 #   Creates scaffold/ with a Symfony skeleton inside the
 #   installation directory
 #   Adds php:>=X.Y to the require section of scaffold/composer.json
+#   Adds ext-mbstring:* to the require section of scaffold/composer.json
 #   Customizes scaffold/composer.json
 #   Installs packages into scaffold/vendor/
 #   Adds scaffold/config/packages/assets.yaml enabling assets in dev
@@ -813,6 +869,10 @@ symfony::bootstrap::main() {
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 
     symfony::bootstrap::set_php_constraint "${install_dir}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::set_extension_constraints "${install_dir}"
     exit_status=$?
     [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
 

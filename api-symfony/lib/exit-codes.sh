@@ -33,21 +33,22 @@ readonly E_TRAEFIK=11                  # Traefik failed to start
 # 30-symfony-bootstrap.sh
 readonly E_COMPOSER_SKELETON=12        # Symfony skeleton install failed
 readonly E_PHP_VERSION=13              # PHP version detection or constraint config failed
-readonly E_COMPOSER_CUSTOMIZATION=14   # Customization of composer.json failed
-readonly E_COMPOSER_REQUIRE=15         # Production packages installation failed
-readonly E_COMPOSER_REQUIRE_DEV=16     # Development packages installation failed
-readonly E_FORMAT_COMPOSER_KEYS=17     # Ordering keys of composer.json according to schema failed
-readonly E_DISABLE_FLEX_CONTRIB=18     # Disabling flex community recipes failed
-readonly E_BUMP_PACKAGES=19            # Updating composer.json to latest packages patch version failed
+readonly E_EXTENSION_CONSTRAINT=14     # PHP extension constraint config failed
+readonly E_COMPOSER_CUSTOMIZATION=15   # Customization of composer.json failed
+readonly E_COMPOSER_REQUIRE=16         # Production packages installation failed
+readonly E_COMPOSER_REQUIRE_DEV=17     # Development packages installation failed
+readonly E_FORMAT_COMPOSER_KEYS=18     # Ordering keys of composer.json according to schema failed
+readonly E_DISABLE_FLEX_CONTRIB=19     # Disabling flex community recipes failed
+readonly E_BUMP_PACKAGES=20            # Updating composer.json to latest packages patch version failed
 # 40-reconcile.sh
-readonly E_RECONCILE_CLEANUP=20        # Removing some useless scaffold files and directories fail
-readonly E_RECONCILE_DOTENV=21         # Reconciliation of .env file failed
-readonly E_RECONCILE_GITIGNORE=22      # Reconciliation of .gitignore file failed
-readonly E_RECONCILE_MISSING_FILE=23   # Missing an expected generated file
-readonly E_RECONCILE_FILE_DIFFER=24    # Wrong content for a generated file that we want to modify/remove
-readonly E_RECONCILE_CONFLICT=25       # Wrong content for a generated file that was not expected to be generated
+readonly E_RECONCILE_CLEANUP=21        # Removing some useless scaffold files and directories fail
+readonly E_RECONCILE_DOTENV=22         # Reconciliation of .env file failed
+readonly E_RECONCILE_GITIGNORE=23      # Reconciliation of .gitignore file failed
+readonly E_RECONCILE_MISSING_FILE=24   # Missing an expected generated file
+readonly E_RECONCILE_FILE_DIFFER=25    # Wrong content for a generated file that we want to modify/remove
+readonly E_RECONCILE_CONFLICT=26       # Wrong content for a generated file that was not expected to be generated
 # bin/setup
-readonly E_PROJECT_INSTALL=26          # Project setup script failed
+readonly E_PROJECT_INSTALL=27          # Project setup script failed
 
 export E_HELP
 export E_SOFTWARE_REQUIREMENTS
@@ -67,6 +68,7 @@ export E_COMPOSER_REQUIRE_DEV
 export E_FORMAT_COMPOSER_KEYS
 export E_DISABLE_FLEX_CONTRIB
 export E_BUMP_PACKAGES
+export E_EXTENSION_CONSTRAINT
 export E_RECONCILE_CLEANUP
 export E_RECONCILE_DOTENV
 export E_RECONCILE_GITIGNORE

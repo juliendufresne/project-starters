@@ -37,6 +37,11 @@ deptrac:
         - type: php_internal
           value: 'ReflectionClass|ReflectionMethod|ReflectionProperty|ReflectionParameter'
 
+    - name: PHP_SensitiveParameter
+      collectors:
+        - type: php_internal
+          value: 'SensitiveParameter'
+
     # =====================================================
     # Selective Vendors
     # =====================================================
@@ -281,3 +286,5 @@ deptrac:
     User_Domain:
       - SharedKernel_Domain
       - PHP_DateTime
+      - PHP_Exceptions
+      - PHP_SensitiveParameter
