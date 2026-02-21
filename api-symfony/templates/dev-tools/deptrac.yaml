@@ -287,4 +287,5 @@ deptrac:
       - SharedKernel_Domain
       - PHP_DateTime
       - PHP_Exceptions
+      - PHP_Reflection
       - PHP_SensitiveParameter

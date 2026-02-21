@@ -94,12 +94,14 @@ command/query bus.
 Commands and Queries are plain PHP `readonly` classes; handlers implement
 `MessageHandlerInterface`.
 
-**Doctrine mapping:** Domain classes carry no Doctrine ORM attributes — full
-domain purity is the default. Persistence concerns live exclusively in
-`Infrastructure/` (e.g. ORM entities in `Infrastructure/` act as read-model
-entities). For bounded contexts that use Doctrine, the same purity is achieved
-by placing mapping attributes on dedicated ORM entities in `Infrastructure/`
-rather than on domain classes.
+**Doctrine mapping:** Domain entities carry no Doctrine ORM attributes — full
+domain purity is the default. The event sourcing architecture adopted in
+ADR-007 enforces this structurally: domain aggregates (`User`, `Email`) are
+pure PHP objects reconstituted from event streams; persistence concerns live
+exclusively in `Infrastructure/` (e.g. `UserProjectionOrmEntity` is a Doctrine
+ORM read-model entity). For bounded contexts that do not use event sourcing,
+the same purity is achieved by placing mapping attributes on dedicated ORM
+entities in `Infrastructure/` rather than on domain classes.
 
 ## Consequences
 
@@ -114,8 +116,9 @@ rather than on domain classes.
   reference implementation: it contains a Domain DTO, an Application Query and
   Handler, and a Presentation Controller — a complete walkthrough of the full
   pattern
-- Domain purity is the default: domain classes carry no persistence annotations;
-  Doctrine ORM entities live in `Infrastructure/`
+- Domain purity is the default: domain aggregates carry no persistence
+  annotations; Doctrine ORM entities live in `Infrastructure/` and act as
+  read-model projections
 - The flat service alternative was rejected because it requires full rewrites —
   not refactors — when domain complexity grows; the one-time boilerplate cost of
   hexagonal is lower than the accumulated cost of a future rewrite
