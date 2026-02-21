@@ -3,5 +3,6 @@ imports:
   - { resource: 'services/autoregister.yaml' }
   - { resource: 'services/shared_kernel.yaml' }
   - { resource: 'services/health_check.yaml' }
+  - { resource: 'services/user.yaml' }
 
 parameters: {}

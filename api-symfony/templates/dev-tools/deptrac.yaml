@@ -153,6 +153,11 @@ deptrac:
         - type: directory
           value: src/User/Domain/.*
 
+    - name: User_Infrastructure
+      collectors:
+        - type: directory
+          value: src/User/Infrastructure/.*
+
   ruleset:
     # =====================================================
     # Bounded-context dependency template (reference, not enforced)
@@ -289,3 +294,7 @@ deptrac:
       - PHP_Exceptions
       - PHP_Reflection
       - PHP_SensitiveParameter
+
+    User_Infrastructure:
+      - User_Domain
+      - SharedKernel_Application
