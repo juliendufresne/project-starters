@@ -104,6 +104,24 @@ deptrac:
           packages:
             - psr/log
 
+    - name: Vendor_Security
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - symfony/security-csrf
+            - symfony/security-core
+            - symfony/security-http
+
+    - name: Vendor_Uid
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - symfony/uid
+
     # =====================================================
     # Shared
     # =====================================================
@@ -298,3 +316,7 @@ deptrac:
     User_Infrastructure:
       - User_Domain
       - SharedKernel_Application
+      - Vendor_Doctrine
+      - Vendor_Uid
+      - Vendor_Security
+      - PHP_DateTime

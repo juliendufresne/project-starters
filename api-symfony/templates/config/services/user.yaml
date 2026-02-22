@@ -5,6 +5,7 @@ services:
     autoconfigure: true
 
   App\User\Domain\Repository\UserEventRepositoryInterface: '@App\User\Infrastructure\Doctrine\DoctrineUserEventRepository'
+  App\User\Domain\Repository\UserProjectionRepositoryInterface: '@App\User\Infrastructure\Doctrine\DoctrineUserProjectionRepository'
   App\User\Domain\Repository\EmailEventRepositoryInterface: '@App\User\Infrastructure\Doctrine\DoctrineEmailEventRepository'
 
   email.event_store:
