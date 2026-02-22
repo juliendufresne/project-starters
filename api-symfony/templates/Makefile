@@ -152,6 +152,18 @@ db-migrate: up-ensure vendor/autoload.php ## Run Doctrine migrations (idempotent
 		-e DATABASE_URL=$(ADMIN_DATABASE_URL) \
 		app bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
+.PHONY: db-fixtures
+db-fixtures: up-ensure vendor/autoload.php ## Purge and reload development fixtures (deterministic — safe to re-run). Override env with: make db-fixtures php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=$(php_env) -e XDEBUG_MODE=off app,bin/console doctrine:fixtures:load --no-interaction)
+	@$(COMPOSE_EXEC) \
+		-e APP_ENV=$(php_env) \
+		-e XDEBUG_MODE=off \
+		-e DATABASE_URL=$(ADMIN_DATABASE_URL) \
+		app bin/console doctrine:fixtures:load --no-interaction
+
+.PHONY: db-setup
+db-setup: db-create db-roles-setup db-migrate db-fixtures ## Full database setup (create, roles, migrate, fixtures). Override env: make db-setup php_env=test
+
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
 .PHONY: lint

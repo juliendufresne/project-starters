@@ -61,6 +61,7 @@ deptrac:
           composerPath: composer.json
           composerLockPath: composer.lock
           packages:
+            - doctrine/doctrine-fixtures-bundle
             - doctrine/dbal
             - doctrine/orm
             - doctrine/persistence

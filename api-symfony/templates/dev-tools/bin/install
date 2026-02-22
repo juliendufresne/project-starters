@@ -951,12 +951,66 @@ install::database::migrate() {
 
 #--------------------------------------------------
 # Function:
+#   install::database::load_fixtures <php_env> [<label>]
+#
+# Description:
+#   Load Doctrine fixtures via the Makefile seed target. Delegates APP_ENV
+#   injection and admin DATABASE_URL construction to the Makefile, which
+#   applies dbname_suffix '_test' automatically when php_env=test.
+#
+# Arguments:
+#   <php_env>  PHP environment passed as php_env to make ('dev' or 'test')
+#   <label>    (optional) Suffix appended to progress messages (e.g. ' for test')
+#
+# Returns:
+#   0 on success
+#   E_INSTALL_DB_FIXTURES when the make target fails
+#
+# Outputs:
+#   Writes progress and error messages to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read)
+#
+# Side Effects:
+#   Purges and reloads fixture data in the running app container
+#
+# Example:
+#   install::database::load_fixtures dev
+#   install::database::load_fixtures test ' for test'
+#--------------------------------------------------
+install::database::load_fixtures() {
+    local -i exit_status
+    local label
+    local output
+    local php_env
+
+    php_env="$1"
+    label="${2:-}"
+
+    output::print_pending "loading database fixtures${label}"
+
+    exit_status=0
+    output="$(make -C "${PROJECT_ROOT}" --no-print-directory db-fixtures php_env="${php_env}" 2>&1)" || exit_status=$?
+    if [[ "${exit_status}" -ne 0 ]]
+    then
+        output::print_error "loading database fixtures${label}" "failed to load database fixtures${label}" "${output}"
+
+        return "${E_INSTALL_DB_FIXTURES}"
+    fi
+
+    output::print_success "database fixtures loaded${label}"
+}
+[[ -v TEST_FLAG ]] || readonly -f install::database::load_fixtures
+
+#--------------------------------------------------
+# Function:
 #   install::database <php_env>
 #
 # Description:
-#   Database initialisation for the given environment: create the database
-#   if it does not already exist, bootstrap roles and schema, then run
-#   migrations. Idempotent — safe to re-run.
+#   Full database initialisation for the given environment: create the database
+#   if needed, bootstrap roles and schema, run migrations, and load fixtures.
+#   Idempotent — safe to re-run.
 #
 #   For php_env=dev  the target database is DB_NAME.
 #   For php_env=test the target database is DB_NAME_test (doctrine appends
@@ -976,8 +1030,8 @@ install::database::migrate() {
 #   PROJECT_ROOT (read)
 #
 # Side Effects:
-#   Creates the database, bootstraps roles and the non-public schema, and runs
-#   migrations in the running db and app containers
+#   Creates the database with roles, migrated schema and fixture data in the
+#   running db and app containers
 #
 # Example:
 #   install::database dev
@@ -999,6 +1053,7 @@ install::database() {
     install::database::create "${php_env}" "${label}" || return $?
     install::database::bootstrap_roles "${php_env}" "${label}" || return $?
     install::database::migrate "${php_env}" "${label}" || return $?
+    install::database::load_fixtures "${php_env}" "${label}" || return $?
 }
 [[ -v TEST_FLAG ]] || readonly -f install::database
 
@@ -1043,6 +1098,7 @@ install::database() {
 #   E_INSTALL_DB_CREATE when the database creation fails
 #   E_INSTALL_DB_ROLES when database role bootstrapping fails
 #   E_INSTALL_DB_MIGRATE when database migrations fail
+#   E_INSTALL_DB_FIXTURES when fixture loading fails
 #
 # Outputs:
 #   Writes stage headers, progress and error messages to stdout
@@ -1063,8 +1119,8 @@ install::database() {
 #   May reformat source files via make fix-prettier
 #   Generates the JWT key pair
 #   Starts the Docker containers for the project
-#   Creates the dev and test databases, bootstraps their roles and schema, and
-#   runs their migrations
+#   Creates the dev and test databases, bootstraps their roles and schema, runs
+#   their migrations, and loads their fixtures
 #
 # Example:
 #   install::main 'myapp.localhost'

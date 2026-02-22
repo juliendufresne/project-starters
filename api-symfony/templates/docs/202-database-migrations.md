@@ -260,7 +260,57 @@ php bin/console doctrine:query:sql "SELECT to_regclass('article')"
 If `down()` is not safe (e.g., it drops a column that would destroy data), leave
 it empty and add a comment explaining why.
 
+## Development fixtures
+
+Fixtures populate a local database with a known, reproducible dataset. They are
+loaded via `make db-fixtures`, which purges the database and reloads all
+fixtures from scratch. Running it multiple times always produces the same state.
+
+### Rules for fixture files
+
+**Use fixed UUIDs, never generated ones.** Every fixture class exposes its IDs
+as public constants so tests can reference them without hard-coding strings:
+
+```php
+final class UserFixture extends Fixture
+{
+    public const string UUID_ALICE = '00000000-0000-7000-8000-000000000001';
+    public const string UUID_BOB   = '00000000-0000-7000-8000-000000000002';
+    // ...
+}
+```
+
+```php
+// In a test:
+$user = $repository->findById(new UserId(UserFixture::UUID_ALICE));
+```
+
+**Use fixed timestamps.** Date values must be hardcoded ISO 8601 strings, never
+`new \DateTimeImmutable()` (which varies by run):
+
+```php
+// Correct
+new \DateTimeImmutable('2026-01-01T00:00:00+00:00')
+
+// Wrong — non-deterministic
+new \DateTimeImmutable()
+```
+
+**Use realistic but obviously fake data.** Emails like `alice@example.com`,
+names like `Alice Example`. Never real personal data.
+
+**Fixtures live in `Infrastructure/Doctrine/Fixture/`** inside their bounded context:
+
+```
+src/User/Infrastructure/Doctrine/Fixture/UserFixture.php
+```
+
 ## Cross-references
 
+- `303-database-migrations.md` — infrastructure view: credential tiers, SSM
+  parameters, ECS task definitions, and the preview shared RDS
+- `runbooks/` — remediation for
+  [failed migrations](runbooks/database-migration-failure.md) and
+  [running the migrate task manually](runbooks/bootstrap-and-migrations.md)
 - `src/SharedKernel/Infrastructure/Doctrine/Migration/AbstractMigration.php` — base class
   source

@@ -1100,6 +1100,55 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::database::load_fixtures
+    # ==========================================================================
+    Describe 'install::database::load_fixtures'
+
+        It 'fails when make db-fixtures fails'
+            make() { printf 'fixtures output\n'; printf 'fixtures stderr\n' >&2; return 2; }
+
+            When call install::database::load_fixtures dev
+            The status should equal ${E_INSTALL_DB_FIXTURES}
+            The stdout should include 'loading database fixtures'
+            The stdout should include 'failed to load database fixtures'
+            The stdout should include 'fixtures output'
+            The stdout should include 'fixtures stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds without a label'
+            make() { printf 'fixtures output\n'; printf 'fixtures stderr\n' >&2; }
+
+            When call install::database::load_fixtures dev
+            The status should be success
+            The stdout should include 'database fixtures loaded'
+            The stdout should not include 'for test'
+            The stdout should not include 'fixtures output'
+            The stdout should not include 'fixtures stderr'
+            The stderr should be blank
+        End
+
+        It 'succeeds with a label appended to messages'
+            make() { :; }
+
+            When call install::database::load_fixtures test ' for test'
+            The status should be success
+            The stdout should include 'database fixtures loaded for test'
+            The stderr should be blank
+        End
+
+        It 'passes php_env to make seed'
+            make() { printf '%s\n' "$@"; return 1; }
+
+            When call install::database::load_fixtures test ' for test'
+            The status should equal ${E_INSTALL_DB_FIXTURES}
+            The stdout should include 'php_env=test'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::database
     # ==========================================================================
     Describe 'install::database'
@@ -1137,16 +1186,33 @@ Describe 'dev-tools/bin/install'
             The stderr should be blank
         End
 
+        It 'fails when load_fixtures fails'
+            install::database::create() { printf 'install::database::create called\n'; }
+            install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles called\n'; }
+            install::database::migrate() { printf 'install::database::migrate called\n'; }
+            install::database::load_fixtures() { printf 'install::database::load_fixtures called\n'; return 3; }
+
+            When call install::database dev
+            The status should equal 3
+            The stdout should include 'install::database::create called'
+            The stdout should include 'install::database::bootstrap_roles called'
+            The stdout should include 'install::database::migrate called'
+            The stdout should include 'install::database::load_fixtures called'
+            The stderr should be blank
+        End
+
         It 'succeeds for dev: sub-functions called with php_env'
             install::database::create() { printf 'install::database::create %s called\n' "$1"; }
             install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles %s called\n' "$1"; }
             install::database::migrate() { printf 'install::database::migrate %s called\n' "$1"; }
+            install::database::load_fixtures() { printf 'install::database::load_fixtures %s called\n' "$1"; }
 
             When call install::database dev
             The status should be success
             The stdout should include 'install::database::create dev called'
             The stdout should include 'install::database::bootstrap_roles dev called'
             The stdout should include 'install::database::migrate dev called'
+            The stdout should include 'install::database::load_fixtures dev called'
             The stdout should not include 'for test'
             The stderr should be blank
         End
@@ -1155,12 +1221,14 @@ Describe 'dev-tools/bin/install'
             install::database::create() { printf 'install::database::create %s called\n' "$1"; }
             install::database::bootstrap_roles() { printf 'install::database::bootstrap_roles %s called\n' "$1"; }
             install::database::migrate() { printf 'install::database::migrate %s called\n' "$1"; }
+            install::database::load_fixtures() { printf 'install::database::load_fixtures %s called\n' "$1"; }
 
             When call install::database test
             The status should be success
             The stdout should include 'install::database::create test called'
             The stdout should include 'install::database::bootstrap_roles test called'
             The stdout should include 'install::database::migrate test called'
+            The stdout should include 'install::database::load_fixtures test called'
             The stderr should be blank
         End
 
