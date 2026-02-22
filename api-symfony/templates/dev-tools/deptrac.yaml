@@ -105,6 +105,14 @@ deptrac:
           packages:
             - psr/log
 
+    - name: Vendor_PasswordHasher
+      collectors:
+        - type: composer
+          composerPath: composer.json
+          composerLockPath: composer.lock
+          packages:
+            - symfony/password-hasher
+
     - name: Vendor_Security
       collectors:
         - type: composer
@@ -318,6 +326,8 @@ deptrac:
       - User_Domain
       - SharedKernel_Application
       - Vendor_Doctrine
+      - Vendor_PasswordHasher
       - Vendor_Uid
       - Vendor_Security
       - PHP_DateTime
+      - PHP_SensitiveParameter
