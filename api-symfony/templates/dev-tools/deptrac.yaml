@@ -180,6 +180,16 @@ deptrac:
         - type: directory
           value: src/User/Domain/.*
 
+    - name: User_Application_Command
+      collectors:
+        - type: directory
+          value: src/User/Application/Command/.*
+
+    - name: User_Application_EventProjection
+      collectors:
+        - type: directory
+          value: src/User/Application/EventProjection/.*
+
     - name: User_Infrastructure
       collectors:
         - type: directory
@@ -321,6 +331,18 @@ deptrac:
       - PHP_Exceptions
       - PHP_Reflection
       - PHP_SensitiveParameter
+
+    User_Application_Command:
+      - User_Domain
+      - User_Application_EventProjection
+      - SharedKernel_Domain
+      - SharedKernel_Application
+      - PHP_SensitiveParameter
+      - PHP_Throwable
+
+    User_Application_EventProjection:
+      - User_Domain
+      - SharedKernel_Application
 
     User_Infrastructure:
       - User_Domain

@@ -37,4 +37,14 @@ services:
     arguments:
       $eventStore: '@user.event_store'
 
+  App\User\Application\Command\RegisterUser\RegisterUserCommandHandler:
+    tags:
+      - { name: messenger.message_handler, bus: command.bus }
+
+  App\User\Application\EventProjection\UpdateUserProjectionHandler:
+    arguments:
+      $eventStore: '@user.event_store'
+    tags:
+      - { name: messenger.message_handler, bus: command.bus }
+
 parameters: {}
