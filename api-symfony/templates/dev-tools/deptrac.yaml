@@ -190,6 +190,11 @@ deptrac:
         - type: directory
           value: src/User/Application/EventProjection/.*
 
+    - name: User_Application_Query
+      collectors:
+        - type: directory
+          value: src/User/Application/Query/.*
+
     - name: User_Infrastructure
       collectors:
         - type: directory
@@ -343,6 +348,11 @@ deptrac:
     User_Application_EventProjection:
       - User_Domain
       - SharedKernel_Application
+
+    User_Application_Query:
+      - User_Domain
+      - SharedKernel_Application
+      - PHP_DateTime
 
     User_Infrastructure:
       - User_Domain

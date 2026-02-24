@@ -47,4 +47,12 @@ services:
     tags:
       - { name: messenger.message_handler, bus: command.bus }
 
+  App\User\Application\Query\GetUser\GetUserQueryHandler:
+    tags:
+      - { name: messenger.message_handler, bus: query.bus }
+
+  App\User\Application\Query\ListUsers\ListUsersQueryHandler:
+    tags:
+      - { name: messenger.message_handler, bus: query.bus }
+
 parameters: {}
