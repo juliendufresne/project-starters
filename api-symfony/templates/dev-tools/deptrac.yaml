@@ -200,6 +200,11 @@ deptrac:
         - type: directory
           value: src/User/Infrastructure/.*
 
+    - name: User_Presentation
+      collectors:
+        - type: directory
+          value: src/User/Presentation/.*
+
   ruleset:
     # =====================================================
     # Bounded-context dependency template (reference, not enforced)
@@ -363,3 +368,12 @@ deptrac:
       - Vendor_Security
       - PHP_DateTime
       - PHP_SensitiveParameter
+
+    User_Presentation:
+      - User_Application_Query
+      - User_Application_Command
+      - SharedKernel_Application
+      - Vendor_ApiDoc
+      - Vendor_HTTP
+      - Vendor_Uid
+      - PHP_DateTime
