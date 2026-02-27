@@ -7,10 +7,11 @@ the project is shaped for your team.
 
 ## Guide index
 
-| File                                         | Removes                                                                | When to use                                               |
-| -------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| [remove-postgresql.md](remove-postgresql.md) | PostgreSQL Docker service, PgAdmin, DB env vars, RDS Terraform modules | Switching to MySQL, SQLite, or another engine             |
-| [remove-traefik.md](remove-traefik.md)       | Traefik labels and network from Docker Compose                         | Switching to Caddy standalone TLS or direct port exposure |
+| File                                               | Removes                                                                | When to use                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [remove-user-scaffold.md](remove-user-scaffold.md) | `src/User/`, JWT auth, User migrations, Deptrac layers                 | Once your own domain follows the same DDD/CQRS/Event-Sourcing patterns |
+| [remove-postgresql.md](remove-postgresql.md)       | PostgreSQL Docker service, PgAdmin, DB env vars, RDS Terraform modules | Switching to MySQL, SQLite, or another engine                          |
+| [remove-traefik.md](remove-traefik.md)             | Traefik labels and network from Docker Compose                         | Switching to Caddy standalone TLS or direct port exposure              |
 
 ---
 
