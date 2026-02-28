@@ -446,6 +446,129 @@ Describe 'dev-tools/lib/docker.sh'
     End
 
     # ==========================================================================
+    # docker::dev_tools::ensure
+    # ==========================================================================
+    Describe 'docker::dev_tools::ensure'
+
+        It 'succeeds without building when image exists'
+            docker() {
+                case "$*" in
+                    *'image inspect'*) return 0 ;;
+                    *) return 1 ;;
+                esac
+            }
+
+            When call docker::dev_tools::ensure 'test-image'
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'builds when image does not exist'
+            docker() {
+                case "$*" in
+                    *'image inspect'*) return 1 ;;
+                    *) return 0 ;;
+                esac
+            }
+
+            When call docker::dev_tools::ensure 'test-image'
+            The status should be success
+            The stdout should be blank
+            The stderr should include 'test-image'
+            The stderr should include 'building'
+        End
+
+        It 'propagates build failure'
+            docker() {
+                case "$*" in
+                    *'image inspect'*) return 1 ;;
+                    *) return 2 ;;
+                esac
+            }
+
+            When call docker::dev_tools::ensure 'test-image'
+            The status should equal 2
+            The stdout should be blank
+            The stderr should include 'building'
+        End
+
+    End
+
+    # ==========================================================================
+    # docker::dev_tools::fill_run_args
+    # ==========================================================================
+    Describe 'docker::dev_tools::fill_run_args'
+        docker::dev_tools::image_name() { printf 'dev_tools_image'; }
+        docker::dev_tools::ensure() { :; }
+        id() { printf '1000'; }
+
+        wrapper::docker::dev_tools::fill_run_args() {
+            local -i exit_status
+            local real_project_root
+            local -a ref
+            local tmp_dir
+
+            real_project_root="${PROJECT_ROOT:-}"
+            tmp_dir="$(mktemp -d -t shellcheck-docker.XXXXXXXXXX)"
+            PROJECT_ROOT="${tmp_dir}"
+            mkdir -p "${tmp_dir}/ops/docker"
+            touch "${tmp_dir}/ops/docker/compose.yaml"
+
+            docker::dev_tools::fill_run_args ref "$@"
+            exit_status=$?
+
+            PROJECT_ROOT="${real_project_root}"
+            rm -r "${tmp_dir}"
+
+            if [[ -v ref && "${#ref[@]}" -gt 0 ]]
+            then
+                printf 'args: %s\n' "${ref[@]}"
+            fi
+
+            return "${exit_status}"
+        }
+
+        It 'includes default arguments'
+            When call wrapper::docker::dev_tools::fill_run_args
+            The status should be success
+            The line 1 of stdout should equal 'args: run'
+            The line 2 of stdout should equal 'args: --rm'
+            The line 3 of stdout should equal 'args: -v'
+            The line 4 of stdout should include ':/work'
+            The line 5 of stdout should equal 'args: --user'
+            The line 6 of stdout should equal 'args: 1000:1000'
+            The line 7 of stdout should equal 'args: dev_tools_image'
+            The stderr should be blank
+        End
+
+        It 'includes custom arguments'
+            When call wrapper::docker::dev_tools::fill_run_args -T --no-deps
+            The status should be success
+            The line 1 of stdout should equal 'args: run'
+            The line 2 of stdout should equal 'args: --rm'
+            The line 3 of stdout should equal 'args: -v'
+            The line 4 of stdout should include ':/work'
+            The line 5 of stdout should equal 'args: --user'
+            The line 6 of stdout should equal 'args: 1000:1000'
+            The line 7 of stdout should equal 'args: -T'
+            The line 8 of stdout should equal 'args: --no-deps'
+            The line 9 of stdout should equal 'args: dev_tools_image'
+            The stderr should be blank
+        End
+
+        It 'returns 1 when image does not exist and fails to build'
+            docker::dev_tools::ensure() { return 2; }
+
+            When call wrapper::docker::dev_tools::fill_run_args
+            The status should equal 1
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # docker::dev_tools::build
     # ==========================================================================
     Describe 'docker::dev_tools::build'

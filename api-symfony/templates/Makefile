@@ -317,6 +317,8 @@ test-shell-focus: tools-ensure ## Run the shellspec unit test suite for Describe
 coverage-php: up-ensure vendor/autoload.php ## Run unit tests with coverage enforcement (exits non-zero if below threshold)
 	@$(call log_c, $(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app,composer coverage)
 	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer coverage
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),dev-tools/bin/coverage-diff)
+	@$(_DOCKER_DEV_TOOLS_RUN) dev-tools/bin/coverage-diff
 
 .PHONY: coverage-shell
 coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/bin/, dev-tools/lib/, and dev-tools/.githooks/
