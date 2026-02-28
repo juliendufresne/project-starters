@@ -21,6 +21,7 @@ COMPOSE_WITH_ENV_FILES := docker compose --env-file ops/docker/.env$(if $(wildca
 COMPOSE_RUN            := $(COMPOSE_WITH_ENV_FILES) run --rm --no-deps
 COMPOSE_RUN_APP        := $(COMPOSE_RUN) app
 COMPOSE_EXEC           := docker compose -f ops/docker/compose.yaml exec
+COMPOSE_EXEC_APP       := $(COMPOSE_EXEC) app
 
 comma := ,
 
@@ -324,6 +325,11 @@ coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/b
 	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && shellspec --kcov tests/shell'
 
 ##@ ── App commands ────────────────────────────────────────────────────────────
+
+.PHONY: bash
+bash: up-ensure ## Runs bash in app container
+	@$(call log_c, $(COMPOSE_EXEC_APP),bash)
+	@$(COMPOSE_EXEC_APP) bash
 
 .PHONY: composer-install
 composer-install: ## Install PHP dependencies inside the app container
