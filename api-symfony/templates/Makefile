@@ -4,6 +4,12 @@
 -include .env.local
 export ADMIN_DATABASE_URL
 export DEV_IMAGE
+export DB_NAME
+export DB_ROLE_ADMIN
+export DB_ROLE_ADMIN_PASSWORD
+export DB_ROLE_APP
+export DB_ROLE_APP_PASSWORD
+export DB_SCHEMA
 
 php_env ?= dev
 
@@ -163,6 +169,25 @@ db-fixtures: up-ensure vendor/autoload.php ## Purge and reload development fixtu
 
 .PHONY: db-setup
 db-setup: db-create db-roles-setup db-migrate db-fixtures ## Full database setup (create, roles, migrate, fixtures). Override env: make db-setup php_env=test
+
+.PHONY: sql
+sql: up-ensure ## SQL prompt for app_role. Override env with: make sql php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e PGPASSWORD="$${DB_ROLE_APP_PASSWORD}" -e PGOPTIONS="--search_path=$${DB_SCHEMA}" db,psql -U "$${DB_ROLE_APP}" -d $(if $(filter test,$(php_env)),"$${DB_NAME}_test","$${DB_NAME}"))
+	@$(COMPOSE_EXEC) -e PGPASSWORD="$${DB_ROLE_APP_PASSWORD}" \
+                     -e PGOPTIONS="--search_path=$${DB_SCHEMA}" \
+                     db psql -U "$${DB_ROLE_APP}" -d $(if $(filter test,$(php_env)),"$${DB_NAME}_test","$${DB_NAME}")
+
+.PHONY: sql-admin
+sql-admin: up-ensure ## SQL prompt for admin_role. Override env with: make sql-admin php_env=test
+	@$(call log_c, $(COMPOSE_EXEC) -e PGPASSWORD="$${DB_ROLE_ADMIN_PASSWORD}" \
+ 								   -e PGOPTIONS="--search_path=$${DB_SCHEMA}" \
+ 								   db,psql -U "$${DB_ROLE_ADMIN}" \
+ 								   		   -d $(if $(filter test,$(php_env)),"$${DB_NAME}_test","$${DB_NAME}"))
+	@$(COMPOSE_EXEC) -e PGPASSWORD="$${DB_ROLE_ADMIN_PASSWORD}" \
+					 -e PGOPTIONS="--search_path=$${DB_SCHEMA}" \
+					 db \
+					 psql -U "$${DB_ROLE_ADMIN}" \
+					 	  -d $(if $(filter test,$(php_env)),"$${DB_NAME}_test","$${DB_NAME}")
 
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
