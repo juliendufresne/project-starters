@@ -382,6 +382,7 @@ symfony::bootstrap::install_packages() {
     command_args+=('lexik/jwt-authentication-bundle')
     command_args+=('nelmio/api-doc-bundle')
     command_args+=('nelmio/cors-bundle')
+    command_args+=('sentry/sentry-symfony')
     command_args+=('symfony/messenger')
     command_args+=('symfony/monolog-bundle')
     command_args+=('symfony/orm-pack')
