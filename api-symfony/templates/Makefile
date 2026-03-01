@@ -171,6 +171,11 @@ db-fixtures: up-ensure vendor/autoload.php ## Purge and reload development fixtu
 .PHONY: db-setup
 db-setup: db-create db-roles-setup db-migrate db-fixtures ## Full database setup (create, roles, migrate, fixtures). Override env: make db-setup php_env=test
 
+.PHONY: db-migrations-validate
+db-migrations-validate: ## Validate migration reversibility against GIT_TARGET_BRANCH
+	@$(call log, dev-tools/bin/db-migrations-validate)
+	@dev-tools/bin/db-migrations-validate
+
 .PHONY: sql
 sql: up-ensure ## SQL prompt for app_role. Override env with: make sql php_env=test
 	@$(call log_c, $(COMPOSE_EXEC) -e PGPASSWORD="$${DB_ROLE_APP_PASSWORD}" -e PGOPTIONS="--search_path=$${DB_SCHEMA}" db,psql -U "$${DB_ROLE_APP}" -d $(if $(filter test,$(php_env)),"$${DB_NAME}_test","$${DB_NAME}"))
