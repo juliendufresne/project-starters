@@ -1,6 +1,6 @@
 # ==============================================================================
 # Dev toolbox — shellcheck, shellspec+kcov, Python (pyyaml + pytest), Node
-#               (prettier), and a read-only git facade.
+#               (prettier + commitlint + spectral), and a read-only git facade.
 #
 # Build from project root (context doesn't matter):
 #   docker build -t dev-tools -f ops/docker/dev-tools/Dockerfile .
@@ -85,9 +85,10 @@ RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
-# ─── prettier + spectral ─────────────────────────────────────────────────────
+# ─── prettier + commitlint + spectral ────────────────────────────────────────
 # Installed globally so they are available as CLI commands without npxa
 RUN npm install -g --no-fund --no-audit \
+        @commitlint/cli \
         @stoplight/spectral-cli \
         prettier
 

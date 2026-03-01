@@ -12,7 +12,7 @@
 #--kcov-options "--help --uncommon-options"
 
 # limit folders to faster checks
---kcov-options '--include-path=/,./bin/,./lib/'
+--kcov-options '--include-path=./.githooks/,./bin/,./lib/'
 # careful: includes every files. Even non shell ones. Necessary to includes extensionless files
 --kcov-options '--include-pattern=/'
 --kcov-options '--path-strip-level=1'

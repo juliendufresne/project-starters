@@ -599,6 +599,51 @@ Describe 'dev-tools/lib/docker.sh'
     End
 
     # ==========================================================================
+    # docker::dev_tools::run_commitlint
+    # ==========================================================================
+    Describe 'docker::dev_tools::run_commitlint'
+
+        docker::dev_tools::fill_run_args() {
+            local -n _ref="$1"
+            shift
+            _ref=(run --rm)
+        }
+
+        It 'invokes commitlint in the dev-tools container'
+            docker() { printf '%s\n' "$*"; }
+
+            When call docker::dev_tools::run_commitlint
+            The status should be success
+            The stdout should include 'commitlint'
+            The stdout should include 'commitlint.config.cjs'
+            The stderr should be blank
+        End
+
+        It 'passes stdin through to docker'
+            docker() { cat; }
+
+            wrapper::run_commitlint_with_stdin() {
+                printf 'hello from stdin' | docker::dev_tools::run_commitlint
+            }
+
+            When call wrapper::run_commitlint_with_stdin
+            The status should be success
+            The stdout should equal 'hello from stdin'
+            The stderr should be blank
+        End
+
+        It 'propagates docker failure'
+            docker() { return 1; }
+
+            When call docker::dev_tools::run_commitlint
+            The status should equal 1
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # docker::traefik::running_id
     # ==========================================================================
     Describe 'docker::traefik::running_id'

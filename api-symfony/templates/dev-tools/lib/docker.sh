@@ -572,6 +572,42 @@ docker::dev_tools::build() {
 
 #--------------------------------------------------
 # Function:
+#   docker::dev_tools::run_commitlint
+#
+# Description:
+#   Read a commit message from stdin and run commitlint inside the
+#   dev-tools container.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when the commit message passes commitlint
+#   non-zero when the commit message has violations or the container fails
+#
+# Outputs:
+#   Writes commitlint output to stdout
+#
+# Globals:
+#   PROJECT_ROOT (read, optional — defaults to the parent of the scripts
+#                directory when not set by the caller)
+#
+# Side Effects:
+#   May build the dev-tools image (via docker::dev_tools::fill_run_args)
+#
+# Example:
+#   sed '/^#/d' "${commit_msg_file}" | docker::dev_tools::run_commitlint
+#--------------------------------------------------
+docker::dev_tools::run_commitlint() {
+    local -a run_args
+
+    docker::dev_tools::fill_run_args run_args -i
+    docker "${run_args[@]}" commitlint --config dev-tools/commitlint.config.cjs
+}
+[[ -v TEST_FLAG ]] || readonly -f docker::dev_tools::run_commitlint
+
+#--------------------------------------------------
+# Function:
 #   docker::traefik::running_id
 #
 # Description:

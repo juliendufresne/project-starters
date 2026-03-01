@@ -23,6 +23,7 @@ All linting, testing, and formatting runs inside the **dev-tools Docker image**
 - **shellspec 0.28.1** — BDD shell testing framework
 - **kcov 43** — shell code coverage (Ubuntu 24.04 / glibc)
 - **Prettier** — formatter for JSON, YAML, Markdown, JS
+- **commitlint** — conventional commit message linter
 - **Python 3 + pytest + pytest-cov** — Python test runner with coverage
 
 Build the image once (or after `templates/ops/docker/dev-tools/Dockerfile`
