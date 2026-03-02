@@ -84,6 +84,31 @@ Describe 'dev-tools/bin/install'
     End
 
     # ==========================================================================
+    # install::configure::git_hooks
+    # ==========================================================================
+    Describe 'install::configure::git_hooks'
+
+        It 'shows that git hooks are already configured when it was previously configured'
+            git() { printf 'dev-tools/.githooks'; }
+
+            When call install::configure::git_hooks
+            The status should be success
+            The stdout should include 'git hooks already configured'
+            The stderr should be blank
+        End
+
+        It 'shows that git hooks is configured when it was not previously configured'
+            git() { printf ''; }
+
+            When call install::configure::git_hooks
+            The status should be success
+            The stdout should include 'git hooks configured (dev-tools/.githooks)'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # install::configure::env_local_variable
     # ==========================================================================
     Describe 'install::configure::env_local_variable'
@@ -1240,6 +1265,7 @@ Describe 'dev-tools/bin/install'
     Describe 'install::main'
 
         install::configure::stop_app() { printf 'install::configure::stop_app called\n'; }
+        install::configure::git_hooks() { printf 'install::configure::git_hooks called\n'; }
         install::configure::domain() { printf 'install::configure::domain called\n'; }
         install::configure::host_ids() { printf 'install::configure::host_ids called\n'; }
         install::configure::postgres_port() { printf 'install::configure::postgres_port called\n'; }
@@ -1261,6 +1287,35 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DOCKER_DOWN}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should not include 'install::configure::git_hooks called'
+            The stdout should not include 'install::configure::host_ids called'
+            The stdout should not include 'install::configure::postgres_port called'
+            The stdout should not include 'install::configure::generate_tls_cert called'
+            The stdout should not include 'Building Docker images'
+            The stdout should not include 'install::docker::check_reachability called'
+            The stdout should not include 'install::docker::traefik called'
+            The stdout should not include 'install::docker::build_app_image called'
+            The stdout should not include 'install::docker::build_dev_tools_image called'
+            The stdout should not include 'Starting application'
+            The stdout should not include 'install::app::composer_install called'
+            The stdout should not include 'install::app::fix_code_before_start called'
+            The stdout should not include 'install::app::generate_jwt_keys called'
+            The stdout should not include 'install::app::launch called'
+            The stdout should not include 'Initializing database'
+            The stdout should not include 'install::database dev called'
+            The stdout should not include 'install::database test called'
+            The stderr should be blank
+        End
+
+        It 'fails when git hooks fails'
+            install::configure::git_hooks() { printf 'install::configure::git_hooks called\n'; return 2; }
+
+            When call install::main
+            The status should equal 2
+            The stdout should include 'Configuring project'
+            The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
+            The stdout should not include 'install::configure::domain called'
             The stdout should not include 'install::configure::host_ids called'
             The stdout should not include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
@@ -1287,6 +1342,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_ARGS}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::domain called'
             The stdout should not include 'install::configure::host_ids called'
             The stdout should not include 'install::configure::postgres_port called'
@@ -1314,6 +1370,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should not include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
@@ -1340,6 +1397,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_CUSTOMIZE_DOCKER_ENV}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should not include 'install::configure::generate_tls_cert called'
@@ -1366,6 +1424,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_CERT}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1392,6 +1451,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DOCKER_NOT_RUNNING}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1418,6 +1478,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_TRAEFIK_START}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1444,6 +1505,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_APP_IMAGE}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1470,6 +1532,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DEV_TOOLS_IMAGE}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1496,6 +1559,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_COMPOSER}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1522,6 +1586,7 @@ Describe 'dev-tools/bin/install'
             The status should be success
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1548,6 +1613,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_JWT_KEYS}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1574,6 +1640,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_LAUNCH}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1603,6 +1670,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DB_CREATE}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1632,6 +1700,7 @@ Describe 'dev-tools/bin/install'
             The status should equal ${E_INSTALL_DB_CREATE}
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'
@@ -1656,6 +1725,7 @@ Describe 'dev-tools/bin/install'
             The status should be success
             The stdout should include 'Configuring project'
             The stdout should include 'install::configure::stop_app called'
+            The stdout should include 'install::configure::git_hooks called'
             The stdout should include 'install::configure::host_ids called'
             The stdout should include 'install::configure::postgres_port called'
             The stdout should include 'install::configure::generate_tls_cert called'

@@ -88,6 +88,46 @@ install::configure::stop_app() {
 
 #--------------------------------------------------
 # Function:
+#   install::configure::git_hooks
+#
+# Description:
+#   Configure the repository to use .githooks as the hooks directory.
+#   Skips configuration if already set correctly.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a progress message to stdout
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   Updates git core.hooksPath to .githooks when not already set
+#
+# Example:
+#   install::configure::git_hooks
+#--------------------------------------------------
+install::configure::git_hooks() {
+    local current
+
+    current=$(git -C "${PROJECT_ROOT}" config core.hooksPath 2>/dev/null || true)
+    if [[ "${current}" != 'dev-tools/.githooks' ]]
+    then
+        git -C "${PROJECT_ROOT}" config core.hooksPath dev-tools/.githooks
+        output::print_success 'git hooks configured (dev-tools/.githooks)'
+    else
+        output::print_success 'git hooks already configured'
+    fi
+}
+[[ -v TEST_FLAG ]] || readonly -f install::configure::git_hooks
+
+#--------------------------------------------------
+# Function:
 #   install::configure::env_local_variable <name> <value>
 #
 # Description:
@@ -1110,6 +1150,7 @@ install::database() {
 #   Installs EXIT, SIGINT and SIGTERM traps
 #   Runs output::cleanup on exit
 #   Stops the Docker containers for the project
+#   Configures git hooks
 #   Creates and populates ops/docker/.env.local
 #   Generates TLS certificate files
 #   May start the Traefik Docker container
@@ -1138,6 +1179,7 @@ install::main() {
     output::print_stage '⚙️' 'Configuring project'
 
     install::configure::stop_app || return $?
+    install::configure::git_hooks || return $?
 
     if [[ -n "${domain}" ]]
     then

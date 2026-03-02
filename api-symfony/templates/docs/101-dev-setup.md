@@ -2,7 +2,8 @@
 
 This guide is for a **developer joining an existing project**. Follow every
 section in order. When you reach the end, your local Docker environment is
-running and you are ready to start developing.
+running, Git hooks are active, and you have made your first feature commit with
+CI passing.
 
 ## 1. Prerequisites
 
@@ -51,6 +52,14 @@ make install
 - Creates or updates `.env.local` with your local `DOMAIN`, `PROJECT_NAME`,
   `HOST_UID`, and `HOST_GID`
 - Generates a browser-trusted HTTPS certificate via mkcert
+- Configures Git hooks by running:
+
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+
+You do not need to run that command manually — `make install` handles it — but
+the command is shown here so you understand what was configured.
 
 ## 3. Start the environment
 
@@ -61,17 +70,55 @@ make up
 This builds the Docker image if needed and starts the app container. Traefik is
 already running (started by the tech lead); `make up` attaches the app to it.
 
-**Verify the environment is running:**
+**Verify the environment is healthy:**
 
-Open `https://app.localhost` in your browser. Your browser should show the
-application without a certificate warning. If the domain differs from
-`app.localhost`, check the `DOMAIN` value in `.env`.
+1. Open `https://app.localhost` in your browser. Your browser should show the
+   application without a certificate warning. If the domain differs from
+   `app.localhost`, check the `DOMAIN` value in `.env`.
+
+2. Confirm the health check endpoint responds:
+
+   ```bash
+   curl -s https://app.localhost/health
+   ```
+
+   Expected response: `{"status":"ok"}` (HTTP 200).
 
 > **Custom domain:** If `.env` sets `DOMAIN` to something other than
 > `app.localhost`, replace `app.localhost` in every command and URL throughout
 > this guide with that value.
 
-## 4. IDE setup
+## 4. Verify Git hooks
+
+```bash
+git config core.hooksPath
+```
+
+Expected output: `.githooks`
+
+If the output is blank or different, re-run `make install`.
+
+Three hooks are active:
+
+| Hook         | Trigger            | What it does                                                                                              |
+| ------------ | ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `commit-msg` | Every `git commit` | Enforces conventional commit format (`type(scope): subject`). Rejection message shows the correct format. |
+| `pre-commit` | Every `git commit` | Lints only staged files. Only touches what you changed.                                                   |
+| `pre-push`   | Every `git push`   | Runs the full test suite and enforces the coverage gate. Push is blocked if either fails.                 |
+
+**Valid commit types:** `feat`, `fix`, `docs`, `chore`, `refactor`, `test`,
+`ci`, `perf`, `style`, `build`, `revert`.
+
+Example of a correctly formatted commit message:
+
+```
+feat(auth): add JWT refresh endpoint
+```
+
+If a hook fires and blocks you, read the output — every hook prints a
+self-explanatory message describing exactly what failed and what to fix.
+
+## 5. IDE setup
 
 ### VS Code
 
@@ -134,6 +181,9 @@ Xdebug is installed in the container but disabled by default
 4. Place a breakpoint in your code, then press **F5** (or open the Run and Debug
    panel and click **Listen for Xdebug**).
 
+> **Note:** Tests always run with `XDEBUG_MODE=off` regardless of `.env.local`
+> (enforced in the Makefile) to prevent performance regression.
+
 ---
 
 ### PHPStorm
@@ -177,10 +227,57 @@ PHPStorm has built-in Xdebug support — no plugin needed.
 5. Click **Start Listening for PHP Debug Connections** in the toolbar (phone
    icon), place a breakpoint, and trigger the code path.
 
-## 5. Troubleshooting
+> **Note:** Tests always run with `XDEBUG_MODE=off` regardless of `.env.local`
+> (enforced in the Makefile) to prevent performance regression.
 
-| Symptom                        | Fix                                                |
-| ------------------------------ | -------------------------------------------------- |
-| Traefik not responding         | `make up` starts Traefik if it has stopped         |
-| Certificate warning in browser | Re-run `make cert`, then `make up`                 |
-| Container fails to start       | `make logs` — read the exact error from the output |
+## 6. First feature commit
+
+1. Create a feature branch:
+
+   ```bash
+   git checkout -b feat/my-first-change
+   ```
+
+2. Make a small change to any PHP file.
+
+3. Verify locally before committing:
+
+   ```bash
+   make lint
+   make test
+   ```
+
+   Both must pass before you commit.
+
+4. Stage and commit using conventional format:
+
+   ```bash
+   git add <file>
+   git commit -m "feat: my first change"
+   ```
+
+   The `commit-msg` hook validates the format; the `pre-commit` hook lints
+   staged files. Both run automatically.
+
+5. Push the branch:
+
+   ```bash
+   git push -u origin feat/my-first-change
+   ```
+
+   The `pre-push` hook runs the full test suite and coverage gate before the
+   push completes. If it fails, fix the issues locally and push again.
+
+6. Open a pull request on GitHub and confirm the `quality` CI job passes.
+
+## 7. Troubleshooting
+
+The hooks produce self-explanatory error messages — you do not need to look
+anything up. For environment issues:
+
+| Symptom                              | Fix                                                |
+| ------------------------------------ | -------------------------------------------------- |
+| Traefik not responding               | `make up` starts Traefik if it has stopped         |
+| Certificate warning in browser       | Re-run `make cert`, then `make up`                 |
+| Container fails to start             | `make logs` — read the exact error from the output |
+| `git config core.hooksPath` is blank | Re-run `make install`                              |
