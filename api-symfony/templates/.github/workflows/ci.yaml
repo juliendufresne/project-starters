@@ -102,3 +102,21 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm --no-deps -T app \
             composer validate --strict --no-check-publish --no-interaction
+
+      - name: Restore cache php-cs-fixer
+        # https://github.com/actions/cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: var/cache/.php-cs-fixer.cache
+          key: php-cs-fixer-${{ github.ref_name }}-${{ hashFiles('dev-tools/.php-cs-fixer.dist.php') }}
+          restore-keys: |
+            php-cs-fixer-${{ github.ref_name }}-
+            php-cs-fixer-${{ github.base_ref }}-
+            php-cs-fixer-main-
+            php-cs-fixer-
+
+      - name: Lint (PHP-CS-Fixer)
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm --no-deps -T app \
+            vendor/bin/php-cs-fixer check --config dev-tools/.php-cs-fixer.dist.php --diff
