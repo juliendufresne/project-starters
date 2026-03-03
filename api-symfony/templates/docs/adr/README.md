@@ -19,6 +19,7 @@ a new ADR documents the replacement decision.
 | ADR-005 | [API versioning strategy (URL path versioning)](005-api-versioning.md)                     | Accepted | Project Startup |
 | ADR-006 | [Authentication mechanism (JWT RS256)](006-authentication.md)                              | Accepted | Project Startup |
 | ADR-007 | [Event sourcing for the User bounded context](007-event-sourcing.md)                       | Accepted | Project Startup |
+| ADR-008 | [CI pull-request trigger conditions](008-ci-pull-request-trigger-conditions.md)            | Accepted | Project Startup |
 | ADR-009 | [FrankenPHP as PHP runtime (worker mode)](009-frankenphp-runtime.md)                       | Accepted | Project Startup |
 | ADR-010 | [PostgreSQL role separation and Row-Level Security](010-postgresql-role-separation-rls.md) | Accepted | Project Startup |
 | ADR-011 | [HTTP error responses — RFC 9457 Problem Details](011-problem-details-errors.md)           | Accepted | Project Startup |
