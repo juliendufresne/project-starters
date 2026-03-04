@@ -182,3 +182,11 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm --no-deps -T app \
             composer deptrac
+
+      - name: Unit tests
+        run: |
+          mkdir -p var/coverage/php
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env run --no-build --rm --no-deps -T app \
+            vendor/bin/phpunit --configuration=dev-tools/phpunit.dist.xml \
+                               --testsuite Unit \
+                               --coverage-cobertura=var/coverage/php/cobertura.xml
