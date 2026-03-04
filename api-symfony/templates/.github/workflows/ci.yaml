@@ -164,3 +164,21 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm --no-deps -T app \
             vendor/bin/phpstan analyse -c dev-tools/phpstan.dist.neon
+
+      - name: Restore Deptrac cache
+        # https://github.com/actions/cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: var/cache/.deptrac.cache
+          key: deptrac-${{ github.ref_name }}-${{ hashFiles('dev-tools/deptrac.yaml') }}
+          restore-keys: |
+            deptrac-${{ github.ref_name }}-
+            deptrac-${{ github.base_ref }}-
+            deptrac-main-
+            deptrac-
+
+      - name: Architecture check (Deptrac)
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm --no-deps -T app \
+            composer deptrac
