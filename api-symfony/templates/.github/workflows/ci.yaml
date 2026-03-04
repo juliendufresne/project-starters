@@ -120,3 +120,22 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm --no-deps -T app \
             vendor/bin/php-cs-fixer check --config dev-tools/.php-cs-fixer.dist.php --diff
+
+      - name: Restore Prettier cache
+        # https://github.com/actions/cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: var/cache/.prettier-cache
+          key: prettier-${{ github.ref_name }}-${{ hashFiles('dev-tools/prettier.config.cjs') }}
+          restore-keys: |
+            prettier-${{ github.ref_name }}-
+            prettier-${{ github.base_ref }}-
+            prettier-main-
+            prettier-
+
+      - name: Prettier (Markdown / YAML / JSON)
+        run: |
+          docker run --rm -v "$(pwd):/work" dev-tools:latest \
+            prettier --config dev-tools/prettier.config.cjs --ignore-path dev-tools/.prettierignore \
+              --cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
+              --check "**/*.md" "**/*.yaml" "**/*.yml" "**/*.json"
