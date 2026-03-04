@@ -139,3 +139,10 @@ jobs:
             prettier --config dev-tools/prettier.config.cjs --ignore-path dev-tools/.prettierignore \
               --cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
               --check "**/*.md" "**/*.yaml" "**/*.yml" "**/*.json"
+
+      - name: shellcheck
+        run: |
+          shell_scripts=$(git ls-files -z --cached --others --exclude-standard \
+              | xargs -0 -I{} sh -c '[ -f "$$1" ] && printf "%s\0" "$$1"' _ {} \
+              | xargs -0 awk 'FNR==1 && /^#!.*sh/ { print FILENAME }')
+          docker run --rm -v "$(pwd):/work" dev-tools:latest shellcheck -a -x ${shell_scripts}
