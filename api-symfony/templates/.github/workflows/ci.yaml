@@ -146,3 +146,21 @@ jobs:
               | xargs -0 -I{} sh -c '[ -f "$$1" ] && printf "%s\0" "$$1"' _ {} \
               | xargs -0 awk 'FNR==1 && /^#!.*sh/ { print FILENAME }')
           docker run --rm -v "$(pwd):/work" dev-tools:latest shellcheck -a -x ${shell_scripts}
+
+      - name: Restore PHPStan cache
+        # https://github.com/actions/cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: var/cache/phpstan
+          key: phpstan-${{ github.ref_name }}-${{ hashFiles('dev-tools/phpstan.dist.neon') }}
+          restore-keys: |
+            phpstan-${{ github.ref_name }}-
+            phpstan-${{ github.base_ref }}-
+            phpstan-main-
+            phpstan-
+
+      - name: Static analysis (PHPStan)
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm --no-deps -T app \
+            vendor/bin/phpstan analyse -c dev-tools/phpstan.dist.neon
