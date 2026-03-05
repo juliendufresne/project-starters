@@ -264,3 +264,6 @@ jobs:
             -v "$(pwd):/work" \
             dev-tools:latest \
             spectral lint var/openapi.json --ruleset dev-tools/spectral.yaml
+
+      - name: Shell tests
+        run: docker run --rm -v "$(pwd):/work" dev-tools:latest bash -c 'cd dev-tools && shellspec --kcov tests/shell'
