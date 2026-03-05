@@ -253,3 +253,14 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm -T -e APP_ENV=test app \
             bin/console doctrine:schema:validate
+
+      - name: Lint OpenAPI spec
+        run: |
+          mkdir -p var
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm --no-deps -T app \
+            php bin/console nelmio:apidoc:dump --format=json > var/openapi.json
+          docker run --rm \
+            -v "$(pwd):/work" \
+            dev-tools:latest \
+            spectral lint var/openapi.json --ruleset dev-tools/spectral.yaml
