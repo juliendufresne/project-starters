@@ -241,3 +241,15 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm -T app \
             vendor/bin/phpunit -c dev-tools/phpunit.dist.xml --testsuite Integration
+
+      - name: Check no pending migrations
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm -T -e APP_ENV=test app \
+            bin/console doctrine:migrations:up-to-date
+
+      - name: Validate doctrine schema
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm -T -e APP_ENV=test app \
+            bin/console doctrine:schema:validate
