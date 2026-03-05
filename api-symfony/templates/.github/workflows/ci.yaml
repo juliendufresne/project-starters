@@ -232,3 +232,12 @@ jobs:
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm -T app \
             vendor/bin/phpunit -c dev-tools/phpunit.dist.xml --testsuite Functional
+
+      - name: Integration tests
+        run: |
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm -T -e APP_ENV=test app \
+            bin/console doctrine:fixtures:load --no-interaction
+          docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
+            run --no-build --rm -T app \
+            vendor/bin/phpunit -c dev-tools/phpunit.dist.xml --testsuite Integration
