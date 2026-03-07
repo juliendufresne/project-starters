@@ -26,6 +26,11 @@ indent_size = 2
 [*.{html,htm,xml}]
 indent_size = 2
 
+# Markdown (keep trailing spaces for line breaks)
+[*.md]
+indent_size = 2
+trim_trailing_whitespace = false
+
 # Makefiles MUST use tabs
 [Makefile]
 indent_style = tab

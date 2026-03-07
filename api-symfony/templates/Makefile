@@ -245,30 +245,30 @@ infection: vendor/autoload.php ## Run mutation tests with Infection (unit suite 
 	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer infection
 
 .PHONY: lint-prettier
-lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, JS)
+lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markdown, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--check "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)js$(comma)cjs}")
+		--check "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)md$(comma)js$(comma)cjs}")
 	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--check "**/*.{json,json5,yaml,yml,js,cjs}"
+		--check "**/*.{json,json5,yaml,yml,md,js,cjs}"
 
 .PHONY: fix-prettier
-fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, JS)
+fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, Markdown, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--write "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)js$(comma)cjs}")
+		--write "**/*.{json$(comma)json5$(comma)yaml$(comma)yml$(comma)md$(comma)js$(comma)cjs}")
 	@$(_DOCKER_DEV_TOOLS_RUN) prettier \
 		--config dev-tools/prettier.config.cjs \
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
-		--write "**/*.{json,json5,yaml,yml,js,cjs}" | grep -v '(unchanged)' || true
+		--write "**/*.{json,json5,yaml,yml,md,js,cjs}" | grep -v '(unchanged)' || true
 
 .PHONY: lint-openapi
 lint-openapi: tools-ensure openapi ## Lint OpenAPI spec with Spectral (generates spec first; requires: make up)
