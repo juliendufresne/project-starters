@@ -16,7 +16,24 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  no-ci-audit:
+    if: contains(github.event.pull_request.labels.*.name, 'no-ci')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit - no-ci bypass applied
+        env:
+          ACTOR: ${{ github.actor }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          echo "::warning title=no-ci bypass::All CI quality checks were bypassed."
+          echo "Label:    no-ci"
+          echo "Actor:    $ACTOR"
+          echo "PR:       $PR_URL"
+          echo "Skipped:  Docker image build, Prettier, shellcheck, PHP-CS-Fixer, PHPStan, Deptrac, unit tests + coverage, functional tests"
+          echo "Note:     The no-ci label was applied manually. This bypass is intentional and traceable."
+
   quality:
+    if: "!contains(github.event.pull_request.labels.*.name, 'no-ci')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -147,7 +164,15 @@ jobs:
               | xargs -0 awk 'FNR==1 && /^#!.*sh/ { print FILENAME }')
           docker run --rm -v "$(pwd):/work" dev-tools:latest shellcheck -a -x ${shell_scripts}
 
+      - name: Hotfix - skipped checks notice
+        if: contains(github.event.pull_request.labels.*.name, 'hotfix')
+        run: |
+          echo "::notice title=hotfix label active::Non-critical checks skipped."
+          echo "Skipped: Static analysis (PHPStan)"
+          echo "Running: Prettier, shellcheck, Lint, Architecture check (Deptrac), tests, functional tests"
+
       - name: Restore PHPStan cache
+        if: "!contains(github.event.pull_request.labels.*.name, 'hotfix')"
         # https://github.com/actions/cache
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
@@ -160,6 +185,7 @@ jobs:
             phpstan-
 
       - name: Static analysis (PHPStan)
+        if: "!contains(github.event.pull_request.labels.*.name, 'hotfix')"
         run: |
           docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env \
             run --no-build --rm --no-deps -T app \
