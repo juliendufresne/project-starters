@@ -88,6 +88,7 @@ fix-prettier: tools-ensure ## Format files in place with Prettier (JSON, YAML, M
 test-python: tools-ensure ## Run the Python test suite
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml ../tests/python)
 	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml ../tests/python'
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: test-shell
 test-shell: tools-ensure ## Run the shellspec unit test suite for bin/ and lib/
@@ -106,6 +107,7 @@ coverage-python: tools-ensure ## Run Python tests with HTML coverage
 	@rm -rf var/coverage/python
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html ../tests/python)
 	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html ../tests/python'
+	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: coverage-shell
 coverage-shell: tools-ensure ## Run shellspec with kcov coverage for bin/ and lib/

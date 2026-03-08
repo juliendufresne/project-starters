@@ -3,6 +3,9 @@
 # docker
 /ops/docker/.env.local
 
+# python
+__pycache__/
+
 # shellspec
 /dev-tools/.shellspec-local
 

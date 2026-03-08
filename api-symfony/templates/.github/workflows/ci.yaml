@@ -38,6 +38,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # download artifacts via gh CLI
+      pull-requests: write # post PR annotations
     env:
       PROJECT_NAME: app # Fixes image tag to app-app:latest regardless of .env
 
@@ -169,7 +171,7 @@ jobs:
         run: |
           echo "::notice title=hotfix label active::Non-critical checks skipped."
           echo "Skipped: Static analysis (PHPStan)"
-          echo "Running: Prettier, shellcheck, Lint, Architecture check (Deptrac), tests, functional tests"
+          echo "Running: Prettier, shellcheck, Lint, Architecture check (Deptrac), tests, coverage comparison (informational), functional tests"
 
       - name: Restore PHPStan cache
         if: "!contains(github.event.pull_request.labels.*.name, 'hotfix')"
@@ -216,6 +218,57 @@ jobs:
             vendor/bin/phpunit --configuration=dev-tools/phpunit.dist.xml \
                                --testsuite Unit \
                                --coverage-cobertura=var/coverage/php/cobertura.xml
+
+      - name: Parse coverage
+        run: |
+          docker run --rm -v "$(pwd):/work" dev-tools:latest \
+            python3 dev-tools/bin/coverage_ci.py parse \
+              --cobertura var/coverage/php/cobertura.xml \
+              --output var/coverage/php/coverage.json
+
+      - name: Upload coverage artifact
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        # https://github.com/actions/upload-artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: coverage-main
+          path: var/coverage/php/coverage.json
+          retention-days: 90
+
+      - name: Compare coverage
+        if: "github.event_name == 'pull_request'"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p var/coverage/baseline
+          RUN_ID=$(gh run list \
+            --repo "${{ github.repository }}" \
+            --branch "${{ github.base_ref }}" \
+            --workflow ci.yaml \
+            --status success \
+            --limit 1 \
+            --json databaseId \
+            --jq '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" \
+              --repo "${{ github.repository }}" \
+              --name coverage-main \
+              --dir var/coverage/baseline \
+              2>/dev/null || true
+          fi
+          if [ -f var/coverage/baseline/coverage.json ]; then
+            docker run --rm -v "$(pwd):/work" dev-tools:latest \
+              python3 dev-tools/bin/coverage_ci.py compare \
+                --baseline var/coverage/baseline/coverage.json \
+                --pr var/coverage/php/coverage.json \
+                --base-ref "${{ github.base_ref }}" \
+                --summary-file var/coverage/report.md
+            if [ -f var/coverage/report.md ]; then
+              cat var/coverage/report.md >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "No baseline found — skipping coverage comparison."
+          fi
 
       - name: Bootstrap test database
         run: |

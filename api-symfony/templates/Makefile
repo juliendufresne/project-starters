@@ -44,6 +44,7 @@ install: ## Set up the project (run once after cloning). Custom domain: make ins
 clean: down ## Remove all generated files
 	@for dir in var vendor; do if [ -d "$${dir}" ]; then printf 'Removing %s/ … ' "$${dir}"; rm -rf "$${dir}"; printf 'done\n'; fi; done
 	@for file in config/jwt/private.pem config/jwt/public.pem ops/docker/.env.local; do if [ -f "$${file}" ]; then printf 'Removing %s … ' "$${file}"; rm -f "$${file}"; printf 'done\n'; fi; done
+	@find . -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/null
 
 ##@ ── Containers ──────────────────────────────────────────────────────────────
 
@@ -204,13 +205,13 @@ lint: lint-php lint-prettier lint-openapi deptrac phpstan lint-shell ## Run all 
 fix: fix-php fix-prettier ## Run all auto-fixers
 
 .PHONY: test
-test: test-php test-shell ## Run the full test suite
+test: test-php test-python test-shell ## Run the full test suite
 
 .PHONY: test-php
 test-php: test-php-unit test-php-integration test-php-functional ## Run the full PHP test suite
 
 .PHONY: coverage
-coverage: coverage-php coverage-shell ## Run the full coverage suite
+coverage: coverage-php coverage-python coverage-shell ## Run the full coverage suite
 
 ##@ ── Linters & analysis ──────────────────────────────────────────────────────
 
@@ -303,6 +304,11 @@ test-php-functional: up-ensure vendor/autoload.php ## Run functional tests only
 	@$(call log_c, $(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app,composer test-functional)
 	@$(COMPOSE_EXEC) -e APP_ENV=test -e XDEBUG_MODE=off app composer test-functional
 
+.PHONY: test-python
+test-python: tools-ensure ## Run the Python test suite
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml tests/python)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml tests/python'
+
 # Useful options:
 # -p to show the 10 slowest (or --profile-limit N for N slowest)
 # -j N parallel executions (but depends on machine)
@@ -324,6 +330,12 @@ coverage-php: up-ensure vendor/autoload.php ## Run unit tests with coverage enfo
 	@$(COMPOSE_RUN) -e APP_ENV=test -e XDEBUG_MODE=off app composer coverage
 	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),dev-tools/bin/coverage-diff)
 	@$(_DOCKER_DEV_TOOLS_RUN) dev-tools/bin/coverage-diff
+
+.PHONY: coverage-python
+coverage-python: tools-ensure ## Run Python tests with HTML coverage report in coverage/python/
+	@rm -rf var/coverage/python
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html tests/python)
+	@$(_DOCKER_DEV_TOOLS_RUN) bash -c 'cd dev-tools && pytest -c pyproject.toml --cov --cov-report=html tests/python'
 
 .PHONY: coverage-shell
 coverage-shell: tools-ensure ## Run shellspec with kcov coverage for dev-tools/bin/, dev-tools/lib/, and dev-tools/.githooks/
