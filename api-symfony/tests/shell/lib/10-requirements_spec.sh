@@ -200,6 +200,32 @@ Describe 'lib/10-requirements.sh'
     End
 
     # ==========================================================================
+    # requirements::github_workflows
+    # ==========================================================================
+    Describe 'requirements::github_workflows'
+
+        It 'succeeds when GitHub workflow files are valid'
+            make() { :; }
+
+            When call requirements::github_workflows
+            The status should be success
+            The stdout should include 'GitHub workflow files are valid'
+            The stderr should be blank
+        End
+
+        It 'fails when GitHub workflow files contain issues'
+            make() { return 1; }
+
+            When call requirements::github_workflows
+            The status should equal "${E_GITHUB_WORKFLOWS}"
+            The stdout should include 'GitHub workflow files contain issues'
+            The stdout should include 'run make github-actions-outdated for details'
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # requirements::main
     # ==========================================================================
     Describe 'requirements::main'
@@ -212,6 +238,7 @@ Describe 'lib/10-requirements.sh'
         requirements::docker_is_running() { :; }
         requirements::domain_is_available() { :; }
         requirements::dev_tools() { :; }
+        requirements::github_workflows() { :; }
 
         It 'succeeds when all requirements are met'
             When call requirements::main 'app.localhost'
@@ -317,6 +344,15 @@ Describe 'lib/10-requirements.sh'
 
         It 'fails when the dev-tools image cannot be built'
             requirements::dev_tools() { return 2; }
+
+            When call requirements::main 'app.localhost'
+            The status should equal 2
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'fails when GitHub workflow files contain issues'
+            requirements::github_workflows() { return 2; }
 
             When call requirements::main 'app.localhost'
             The status should equal 2

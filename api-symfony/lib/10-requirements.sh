@@ -276,6 +276,51 @@ requirements::dev_tools() {
 
 #--------------------------------------------------
 # Function:
+#   requirements::github_workflows
+#
+# Description:
+#   Ensure templates/.github/workflows/*.yaml files are correct
+#   (no invalid shell scripts, no out-of-date actions)
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when requirement is met
+#   E_GITHUB_WORKFLOWS when workflow files contain issues
+#
+# Outputs:
+#   Writes everything to stdout
+#
+# Globals:
+#   E_GITHUB_WORKFLOWS (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   requirements::github_workflows
+#--------------------------------------------------
+requirements::github_workflows() {
+    local output
+
+    output::print_pending 'scanning GitHub workflow files'
+
+    if ! output="$(make github-actions-outdated 2>&1)"
+    then
+        output::print_error 'GitHub workflow files contain issues' \
+            'run make github-actions-outdated for details, make fix-github-workflows to fix GitHub actions formatting and make github-actions-update to fix out-of-date GitHub actions' \
+            "${output}"
+
+        return "${E_GITHUB_WORKFLOWS}"
+    fi
+
+    output::print_success 'GitHub workflow files are valid'
+}
+[[ -v TEST_FLAG ]] || readonly -f requirements::github_workflows
+
+#--------------------------------------------------
+# Function:
 #   requirements::main <domain>
 #
 # Description:
@@ -291,6 +336,7 @@ requirements::dev_tools() {
 #   E_DOCKER_DOWN when docker is not available (not up)
 #   E_DOMAIN_IN_USE when the specified domain is already in use
 #   E_DEV_TOOLS when the dev-tools image could not be built
+#   E_GITHUB_WORKFLOWS when workflow files contain issues
 #
 # Outputs:
 #   Writes everything to stdout
@@ -299,6 +345,7 @@ requirements::dev_tools() {
 #   E_DEV_TOOLS             (read)
 #   E_DOCKER_DOWN           (read)
 #   E_DOMAIN_IN_USE         (read)
+#   E_GITHUB_WORKFLOWS      (read)
 #   E_SOFTWARE_REQUIREMENTS (read)
 #
 # Side Effects:
@@ -328,6 +375,7 @@ requirements::main() {
     requirements::docker_is_running || return $?
     requirements::domain_is_available "${domain}" || return $?
     requirements::dev_tools || return $?
+    requirements::github_workflows
 }
 [[ -v TEST_FLAG ]] || readonly -f requirements::main
 

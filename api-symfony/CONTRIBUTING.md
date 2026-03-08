@@ -109,6 +109,13 @@ Run these commands locally before pushing to catch issues early.
 make lint-shell
 ```
 
+### GitHub workflow template linting
+
+```bash
+# Scan .github/workflows/*.yml for issues (unpinned actions, missing permissions, etc.)
+make lint-github-workflows
+```
+
 ### Formatting
 
 ```bash
@@ -145,5 +152,6 @@ make coverage-python
 make lint test
 ```
 
-This runs shellcheck and Prettier (lint), followed by the shellspec test suite
-and Python tests (test). All targets must pass before opening a PR.
+This runs shellcheck, GitHub workflow scan, and Prettier (lint), followed by the
+shellspec test suite and Python tests (test). All targets must pass before
+opening a PR.

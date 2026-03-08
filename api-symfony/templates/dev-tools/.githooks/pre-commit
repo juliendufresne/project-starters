@@ -252,6 +252,52 @@ githooks::pre_commit::save_dir::clean_old() {
 
 #--------------------------------------------------
 # Function:
+#   githooks::pre_commit::has_staged_workflow_changes
+#
+# Description:
+#   Return 0 if the commit includes at least one GitHub Actions workflow
+#   file or the workflow scanner script itself.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when a workflow-related staged file is found
+#   1 when no workflow-related staged files are found
+#
+# Outputs:
+#   N/A
+#
+# Globals:
+#   N/A
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   githooks::pre_commit::has_staged_workflow_changes && run_scan
+#--------------------------------------------------
+githooks::pre_commit::has_staged_workflow_changes() {
+    local f
+
+    while IFS= read -r f
+    do
+        [[ -z "${f}" ]] && continue
+        case "${f}" in
+            .github/workflows/*.yaml|dev-tools/bin/github_workflow_scan.py)
+                return 0
+                ;;
+            *)
+                ;;
+        esac
+    done < <(git diff --cached --name-only --diff-filter=ACMR || true)
+
+    return 1
+}
+[[ -v TEST_FLAG ]] || readonly -f githooks::pre_commit::has_staged_workflow_changes
+
+#--------------------------------------------------
+# Function:
 #   githooks::pre_commit::print_fix_summary <linter>...
 #
 # Description:
@@ -260,7 +306,7 @@ githooks::pre_commit::save_dir::clean_old() {
 #   to the width of the longest command in the set.
 #
 # Arguments:
-#   <linter>  One or more of: shell, php, prettier
+#   <linter>  One or more of: shell, php, prettier, workflows
 #
 # Returns:
 #   0 Always
@@ -302,6 +348,7 @@ githooks::pre_commit::print_fix_summary() {
             php)       printf '    %b✗%b make lint-php\n' "${RED}" "${RESET}" ;;
             prettier)  printf '    %b✗%b make lint-prettier\n' "${RED}" "${RESET}" ;;
             shell)     printf '    %b✗%b make lint-shell\n' "${RED}" "${RESET}" ;;
+            workflows) printf '    %b✗%b github workflows\n' "${RED}" "${RESET}" ;;
             *)
                 printf '    %b✗%b unknown linter "%s" — add a fix helper for it in githooks::pre_commit::print_fix_summary\n' \
                     "${RED}" "${RESET}" "${linter}"
@@ -330,6 +377,12 @@ githooks::pre_commit::print_fix_summary() {
             shell)
                 cmds+=('make lint-shell')
                 annotations+=('to see the remaining issues')
+                ;;
+            workflows)
+                cmds+=('make lint-github-workflows')
+                annotations+=('to see the remaining issues')
+                cmds+=('make fix-github-workflows')
+                annotations+=('to fix format violations')
                 ;;
             *)
                 ;;
@@ -380,7 +433,8 @@ githooks::pre_commit::print_fix_summary() {
 # Description:
 #   Orchestrate the pre-commit check: skip when no lintable files are
 #   staged, save and clear unstaged changes, run each linter independently,
-#   and report the outcome.  All linters run regardless of prior failures so the
+#   check GitHub Actions workflows when relevant files are staged, and report
+#   the outcome.  All linters run regardless of prior failures so the
 #   developer receives a complete picture in a single commit attempt.
 #
 # Arguments:
@@ -480,6 +534,23 @@ githooks::pre_commit::main() {
         failed_linters+=('prettier')
     else
         output::print_success 'regular files: no format error'
+    fi
+
+    # ── github workflows ──────────────────────────────────────────────────────
+    if githooks::pre_commit::has_staged_workflow_changes
+    then
+        lint_code=0
+        output::print_pending 'scanning github workflows'
+        lint_output=$(make lint-github-workflows 2>&1) || lint_code=$?
+        if [[ "${lint_code}" -ne 0 ]]
+        then
+            output::print_error 'github workflows' 'workflow format or structural errors' "${lint_output}"
+            failed_linters+=('workflows')
+        else
+            output::print_success 'github workflows'
+        fi
+    else
+        output::print_success 'no github workflow changes'
     fi
 
     githooks::pre_commit::non_staged_files::restore

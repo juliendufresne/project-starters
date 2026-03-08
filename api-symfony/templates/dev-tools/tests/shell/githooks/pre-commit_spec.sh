@@ -563,6 +563,59 @@ Describe '.githooks/pre-commit'
     End
 
     # ==========================================================================
+    # githooks::pre_commit::has_staged_workflow_changes
+    # ==========================================================================
+    Describe 'githooks::pre_commit::has_staged_workflow_changes'
+
+        git() {
+            case "$*" in
+                *'diff'*) return 0 ;;
+                *) return 2 ;;
+            esac
+        }
+
+        It 'returns 1 when no files are staged'
+            When call githooks::pre_commit::has_staged_workflow_changes
+            The status should equal 1
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'returns 1 when staged files are not workflow-related'
+            git() { case "$*" in *'diff'*) printf 'src/Foo.php\nREADME.md\n' ;; *) return 2 ;; esac; }
+
+            When call githooks::pre_commit::has_staged_workflow_changes
+            The status should equal 1
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'detects staged .github/workflows/*.yaml files'
+            git() { case "$*" in *'diff'*) printf '.github/workflows/ci.yaml\n' ;; *) return 2 ;; esac; }
+
+            When call githooks::pre_commit::has_staged_workflow_changes
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+        It 'detects staged dev-tools/bin/github_workflow_scan.py'
+            git() {
+                case "$*" in
+                    *'diff'*) printf 'dev-tools/bin/github_workflow_scan.py\n' ;;
+                    *) return 2 ;;
+                esac
+            }
+
+            When call githooks::pre_commit::has_staged_workflow_changes
+            The status should be success
+            The stdout should be blank
+            The stderr should be blank
+        End
+
+    End
+
+    # ==========================================================================
     # githooks::pre_commit::print_fix_summary
     # ==========================================================================
     Describe 'githooks::pre_commit::print_fix_summary'
@@ -604,6 +657,26 @@ Describe '.githooks/pre-commit'
             End
         End
 
+        It "provides helpful message when github workflow linter fails"
+            When call githooks::pre_commit::print_fix_summary "workflows"
+            The status should be success
+            The line 2 of stdout should include 'The following checks failed'
+            The line 3 of stdout should include 'github workflows'
+            The line 5 of stdout should include 'To fix the remaining violations:'
+            The line 7 of stdout should include 'git diff > ~/wip.patch && git checkout -- .'
+            The line 7 of stdout should include 'save and clear tracked unstaged changes'
+            The line 8 of stdout should include 'make lint-github-workflows'
+            The line 8 of stdout should include 'to see the remaining issues'
+            The line 9 of stdout should include 'make fix-github-workflows'
+            The line 9 of stdout should include 'to fix format violations'
+            The line 10 of stdout should include 'git add -u'
+            The line 10 of stdout should include 're-stage the fixed files'
+            The line 11 of stdout should include 'git apply ~/wip.patch && rm ~/wip.patch'
+            The line 11 of stdout should include 'restore tracked unstaged changes'
+            The line 12 of stdout should include 'git commit'
+            The stderr should be blank
+        End
+
     End
 
     # ==========================================================================
@@ -618,6 +691,7 @@ Describe '.githooks/pre-commit'
         output::print_stage() { :; }
         output::print_pending() { :; }
 
+        githooks::pre_commit::has_staged_workflow_changes() { return 1; }  # no workflow changes by default
         githooks::pre_commit::non_staged_files::restore() { :; }
         githooks::pre_commit::print_fix_summary() { :; }
 
@@ -632,6 +706,7 @@ Describe '.githooks/pre-commit'
 
         # -- check linters
         Describe 'reports error when one a linter fails'
+            githooks::pre_commit::has_staged_workflow_changes() { :; }
             Parameters
                 lint-php 0 'PHP files: no format error'
                 lint-php 1 'PHP style violations found'
@@ -641,6 +716,8 @@ Describe '.githooks/pre-commit'
                 lint-prettier 1 'Prettier formatting violations found'
                 lint-shell 0 'shell scripts: no format error'
                 lint-shell 1 'shell scripts violations found'
+                lint-github-workflows 0 'github workflows'
+                lint-github-workflows 1 'workflow format or structural errors'
             End
 
             Example "with ${1}"
@@ -673,6 +750,14 @@ Describe '.githooks/pre-commit'
                 The stderr should be blank
             End
 
+        End
+
+        # -- special case: no workflow changes
+        It 'reports when there is no github workflow cahnges'
+            When call githooks::pre_commit::main
+            The status should be success
+            The stdout should include 'no github workflow changes'
+            The stderr should be blank
         End
 
         # -- check backup/restore of unstaged/untracked files

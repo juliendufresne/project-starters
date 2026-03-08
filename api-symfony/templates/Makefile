@@ -199,10 +199,10 @@ sql-admin: up-ensure ## SQL prompt for admin_role. Override env with: make sql-a
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
 .PHONY: lint
-lint: lint-php lint-prettier lint-openapi deptrac phpstan lint-shell ## Run all linters
+lint: lint-php lint-prettier lint-openapi deptrac phpstan lint-shell lint-github-workflows ## Run all linters
 
 .PHONY: fix
-fix: fix-php fix-prettier ## Run all auto-fixers
+fix: fix-php fix-prettier fix-github-workflows ## Run all auto-fixers
 
 .PHONY: test
 test: test-php test-python test-shell ## Run the full test suite
@@ -284,6 +284,26 @@ lint-shell: tools-ensure ## Lint shell scripts with shellcheck
 	[ -n "$$SHELL_SCRIPTS" ] || { printf 'No shell scripts to lint.\n'; exit 0; }; \
 	$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS); \
 	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
+
+.PHONY: lint-github-workflows
+lint-github-workflows: tools-ensure ## Scan GitHub workflow files for issues
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),python3 dev-tools/bin/github_workflow_scan.py)
+	$(_DOCKER_DEV_TOOLS_RUN) python3 dev-tools/bin/github_workflow_scan.py
+
+.PHONY: fix-github-workflows
+fix-github-workflows: tools-ensure ## Format GitHub workflow files in place
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),python3 dev-tools/bin/github_workflow_scan.py --fix-format)
+	@$(_DOCKER_DEV_TOOLS_RUN) python3 dev-tools/bin/github_workflow_scan.py --fix-format
+
+.PHONY: github-actions-outdated
+github-actions-outdated: tools-ensure ## Reports outdated github actions
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),python3 dev-tools/bin/github_workflow_scan.py --report-outdated)
+	@$(_DOCKER_DEV_TOOLS_RUN) python3 dev-tools/bin/github_workflow_scan.py --report-outdated
+
+.PHONY: github-actions-update
+github-actions-update: tools-ensure ## Update GitHub actions version in GitHub workflow files
+	@$(call log_c, $(_DOCKER_DEV_TOOLS_RUN),python3 dev-tools/bin/github_workflow_scan.py --update)
+	@$(_DOCKER_DEV_TOOLS_RUN) python3 dev-tools/bin/github_workflow_scan.py --update
 
 ##@ ── Tests ───────────────────────────────────────────────────────────────────
 

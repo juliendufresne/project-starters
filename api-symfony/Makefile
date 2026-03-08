@@ -36,7 +36,10 @@ clean: ## clean every generated files
 	@printf 'Cleaning templates/ done\n'
 
 .PHONY: lint
-lint: lint-shell lint-prettier ## Run all linters
+lint: lint-shell lint-github-workflows lint-prettier ## Run all linters
+
+.PHONY: fix
+fix: fix-github-workflows fix-prettier ## Run all auto-fixers
 
 .PHONY: test
 test: test-python test-shell ## Run the full test suite
@@ -56,6 +59,10 @@ lint-shell: tools-ensure ## Run shellcheck on bin and lib folders
 	$(_DOCKER_DEV_TOOLS_RUN) shellcheck --rcfile=dev-tools/.shellcheckrc -a $$SHELL_SCRIPTS
 	@$(MAKE) --no-print-directory -C templates $@
 
+.PHONY: lint-github-workflows
+lint-github-workflows: ## Scan GitHub workflow files for issues
+	@$(MAKE) --no-print-directory -C templates $@
+
 .PHONY: lint-prettier
 lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markdown, JS)
 	@$(call log_c,$(_DOCKER_DEV_TOOLS_RUN),prettier \
@@ -68,6 +75,18 @@ lint-prettier: tools-ensure ## Check formatting with Prettier (JSON, YAML, Markd
 		--ignore-path dev-tools/.prettierignore \
 		--cache --cache-strategy metadata --cache-location=var/cache/.prettier-cache \
 		--check "**/*.{json,yaml,yml,md,js,cjs}"
+	@$(MAKE) --no-print-directory -C templates $@
+
+.PHONY: fix-github-workflows
+fix-github-workflows: ## Format GitHub workflow files in place
+	@$(MAKE) --no-print-directory -C templates $@
+
+.PHONY: github-actions-outdated
+github-actions-outdated: ## Reports outdated github actions
+	@$(MAKE) --no-print-directory -C templates $@
+
+.PHONY: github-actions-update
+github-actions-update: ## Update GitHub actions version in GitHub workflow files
 	@$(MAKE) --no-print-directory -C templates $@
 
 .PHONY: fix-prettier
