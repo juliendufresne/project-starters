@@ -151,6 +151,6 @@ make coverage-shell
 make lint && make test
 ```
 
-This runs all linters (shellcheck, PHP-CS-Fixer, PHPStan, Prettier, OpenAPI
-lint, Deptrac) followed by the full test suite (PHP unit + functional,
-shellspec). All targets must pass before opening a PR.
+This runs all linters (shellcheck, PHP-CS-Fixer, PHPStan, Prettier, GitHub
+workflow scan) followed by the full test suite (PHP unit + functional,
+shellspec, Python). All targets must pass before opening a PR.

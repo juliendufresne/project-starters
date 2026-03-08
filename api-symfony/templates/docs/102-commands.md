@@ -30,8 +30,8 @@ you need.
 ## Dev-tools
 
 The dev toolbox image (`dev-tools`) bundles tools that run outside the app
-container: shellcheck, Prettier, and shellspec. Lint and test targets build it
-automatically when needed.
+container: shellcheck, Prettier, the GitHub workflow scanner, and shellspec.
+Lint and test targets build it automatically when needed.
 
 | Command            | Description                                                        | When to use                                       |
 | ------------------ | ------------------------------------------------------------------ | ------------------------------------------------- |
@@ -44,39 +44,40 @@ automatically when needed.
 
 ## Quality / lint
 
-| Command              | Description                                                                                  | When to use                                                          |
-| -------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `make lint`          | Run all linters in sequence: `lint-shell`, `lint-php`, `lint-prettier`, `deptrac`, `phpstan` | Before committing; also run by the `pre-commit` hook on staged files |
-| `make lint-php`      | Check PHP code style with PHP-CS-Fixer (dry-run — no changes written)                        | Checking style without modifying files                               |
-| `make lint-shell`    | Run `shellcheck` on all scripts in `dev-tools/bin/`                                          | After editing any shell script                                       |
-| `make lint-prettier` | Check formatting of JSON, YAML, and JS files with Prettier                                   | After editing any of those file types                                |
-| `make phpstan`       | Static analysis with PHPStan at maximum level                                                | Before committing PHP changes                                        |
+| Command                      | Description                                                                                                | When to use                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `make lint`                  | Run all linters in sequence: `lint-shell`, `lint-github-workflows`, `lint-php`, `lint-prettier`, `phpstan` | Before committing; also run by the `pre-commit` hook on staged files |
+| `make lint-php`              | Check PHP code style with PHP-CS-Fixer (dry-run — no changes written)                                      | Checking style without modifying files                               |
+| `make lint-shell`            | Run `shellcheck` on all scripts in `dev-tools/bin/`                                                        | After editing any shell script                                       |
+| `make lint-prettier`         | Check formatting of JSON, YAML, Markdown, and JS files with Prettier                                       | After editing any of those file types                                |
+| `make lint-github-workflows` | Scan `.github/workflows/` files for issues                                                                 | After editing workflow YAML                                          |
+| `make phpstan`               | Static analysis with PHPStan at maximum level                                                              | Before committing PHP changes                                        |
 
 > `lint-staged` is a hook-driven target called by the `pre-commit` hook. It
 > lints only staged files and is not intended for direct use.
 
 ## Auto-fix
 
-| Command             | Description                                                | When to use                                      |
-| ------------------- | ---------------------------------------------------------- | ------------------------------------------------ |
-| `make fix`          | Run all auto-fixers in sequence: `fix-php`, `fix-prettier` | Quick cleanup before committing                  |
-| `make fix-php`      | Fix PHP code style in place with PHP-CS-Fixer              | After writing new PHP code                       |
-| `make fix-prettier` | Format JSON, YAML, and JS files in place with Prettier     | After writing or editing any of those file types |
+| Command             | Description                                                      | When to use                                      |
+| ------------------- | ---------------------------------------------------------------- | ------------------------------------------------ |
+| `make fix`          | Run all auto-fixers in sequence: `fix-php`, `fix-prettier`       | Quick cleanup before committing                  |
+| `make fix-php`      | Fix PHP code style in place with PHP-CS-Fixer                    | After writing new PHP code                       |
+| `make fix-prettier` | Format JSON, YAML, Markdown, and JS files in place with Prettier | After writing or editing any of those file types |
 
 > `fix-staged` is a hook-driven target called by the `pre-commit` hook. It
 > auto-fixes only staged files and is not intended for direct use.
 
 ## Test
 
-| Command                     | Description                                                 | When to use                                            |
-| --------------------------- | ----------------------------------------------------------- | ------------------------------------------------------ |
-| `make test`                 | Run all test suites: `test-shell`, `test-php`               | Full regression check; also run by the `pre-push` hook |
-| `make test-php`             | Run all PHP tests: unit + integration + functional          | After PHP changes                                      |
-| `make test-php-unit`        | Run the PHPUnit Unit suite only                             | Fast feedback on business logic changes                |
-| `make test-php-integration` | Run integration tests only (real DB)                        | Testing database and infrastructure layers             |
-| `make test-php-functional`  | Run the PHPUnit Functional suite only                       | Testing HTTP endpoints and integration points          |
-| `make test-shell`           | Run the shellspec suite for all scripts in `dev-tools/bin/` | After editing shell scripts                            |
-| `make test-shell-focus`     | Run only shellspec examples prefixed with `f`               | Focused debugging of a specific shell test             |
+| Command                    | Description                                                  | When to use                                                   |
+| -------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| `make test`                | Run all test suites: `test-python`, `test-shell`, `test-php` | Full regression check; also run by the `pre-push` hook        |
+| `make test-php`            | Run all PHP tests: unit + functional                         | After PHP changes                                             |
+| `make test-php-unit`       | Run the PHPUnit Unit suite only                              | Fast feedback on business logic changes                       |
+| `make test-php-functional` | Run the PHPUnit Functional suite only                        | Testing HTTP endpoints and integration points                 |
+| `make test-shell`          | Run the shellspec suite for all scripts in `dev-tools/bin/`  | After editing shell scripts                                   |
+| `make test-shell-focus`    | Run only shellspec examples prefixed with `f`                | Focused debugging of a specific shell test                    |
+| `make test-python`         | _(not yet implemented — placeholder stub)_                   | Reserved for future Python tests; prints a notice and exits 0 |
 
 > Tests always run with `XDEBUG_MODE=off` (enforced in the Makefile) regardless
 > of `.env.local`, preventing performance regressions from Xdebug overhead.

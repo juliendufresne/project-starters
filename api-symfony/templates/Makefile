@@ -198,6 +198,9 @@ sql-admin: up-ensure ## SQL prompt for admin_role. Override env with: make sql-a
 
 ##@ ── Quality gates ───────────────────────────────────────────────────────────
 
+.PHONY: check
+check: lint coverage test-php-integration test-php-functional db-migrations-validate infection ## Run every quality check: lints, coverage, integration/functional tests, migration validation, and mutation tests
+
 .PHONY: lint
 lint: lint-php lint-prettier lint-openapi deptrac phpstan lint-shell lint-github-workflows ## Run all linters
 
