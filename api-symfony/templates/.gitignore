@@ -9,6 +9,10 @@ __pycache__/
 # shellspec
 /dev-tools/.shellspec-local
 
+# terraform
+*.tfstate
+*.tfstate.*
+
 ###< app/app ###
 
 ###> friendsofphp/php-cs-fixer ###

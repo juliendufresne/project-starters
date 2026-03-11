@@ -15,6 +15,7 @@ a new ADR documents the replacement decision.
 | ------- | ------------------------------------------------------------------------------------------ | -------- | --------------- |
 | ADR-001 | [JSON field naming](001-json-field-naming.md)                                              | Accepted | Project Startup |
 | ADR-002 | [Hexagonal architecture with pragmatic DDD](002-hexagonal-architecture.md)                 | Accepted | Project Startup |
+| ADR-003 | [Production infrastructure (AWS ECS Fargate)](003-infrastructure.md)                       | Accepted | Project Startup |
 | ADR-004 | [Runtime env injection — no `composer dump-env prod`](004-runtime-env-injection.md)        | Accepted | Project Startup |
 | ADR-005 | [API versioning strategy (URL path versioning)](005-api-versioning.md)                     | Accepted | Project Startup |
 | ADR-006 | [Authentication mechanism (JWT RS256)](006-authentication.md)                              | Accepted | Project Startup |
