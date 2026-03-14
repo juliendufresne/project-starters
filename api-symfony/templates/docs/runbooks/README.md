@@ -1,0 +1,10 @@
+# Runbooks
+
+Step-by-step remediation for common operational scenarios. Each runbook covers
+one scenario and lists the **Symptom**, the **Cause**, and exact **Resolution**
+commands you can copy-paste without further research.
+
+| Runbook                                             | When to use                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| [RDS connectivity via bastion](rds-connectivity.md) | Need direct database access from a workstation                |
+| [Backup and restore](backup-restore.md)             | RDS snapshot restore, PITR restore, quarterly drill checklist |
