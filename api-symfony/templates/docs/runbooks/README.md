@@ -7,4 +7,5 @@ commands you can copy-paste without further research.
 | Runbook                                             | When to use                                                   |
 | --------------------------------------------------- | ------------------------------------------------------------- |
 | [RDS connectivity via bastion](rds-connectivity.md) | Need direct database access from a workstation                |
+| [Preview shared RDS update](preview-shared-rds.md)  | Manual Terraform apply on the preview-shared workspace        |
 | [Backup and restore](backup-restore.md)             | RDS snapshot restore, PITR restore, quarterly drill checklist |
