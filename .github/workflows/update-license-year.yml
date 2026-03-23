@@ -1,0 +1,38 @@
+name: Update LICENSE year
+
+on:
+  schedule:
+    - cron: '0 0 1 1 *'  # Jan 1st at 00:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-license-year:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update copyright year
+        run: |
+          CURRENT_YEAR=$(date +%Y)
+          # Match "YYYY" or "YYYY-YYYY" and append/extend to include current year
+          sed -i -E \
+            "s/(Copyright \(c\) [0-9]{4})-[0-9]{4}/\1-${CURRENT_YEAR}/" \
+            LICENSE
+          sed -i -E \
+            "s/(Copyright \(c\) [0-9]{4})([^-])/\1-${CURRENT_YEAR}\2/" \
+            LICENSE
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git diff --quiet LICENSE || (
+            git add LICENSE &&
+            git commit -m "chore: update LICENSE copyright year to $(date +%Y)"
+          )
+
+      - name: Push changes
+        run: git push
