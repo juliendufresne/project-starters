@@ -11,6 +11,7 @@ commands you can copy-paste without further research.
 | [Bootstrap or migrations (manual)](bootstrap-and-migrations.md) | Database out of sync; RDS recreated                                   |
 | [RDS connectivity via bastion](rds-connectivity.md)             | Need direct database access from a workstation                        |
 | [Database grants audit](database-grants.md)                     | `permission denied for table` errors; post-migration grant check      |
+| [Orphaned preview schema](orphaned-preview-schema.md)           | `destroy-preview.yml` left a schema behind on the shared RDS          |
 | [Preview shared RDS update](preview-shared-rds.md)              | Manual Terraform apply on the preview-shared workspace                |
 | [Pipeline re-trigger](pipeline-retrigger.md)                    | CI failed due to runner flakiness, not application code               |
 | [APP_SECRET rotation](app-secret-rotation.md)                   | Scheduled or emergency rotation of the Symfony application secret     |
