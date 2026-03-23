@@ -14,6 +14,8 @@ var/
 # Development and tooling artefacts
 .git/
 .github/
+.idea/
+.vscode/
 dev-tools/
 docs/
 tests/

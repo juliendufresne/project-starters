@@ -1,0 +1,18 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="php-cs-fixer (check)" type="PhpLocalRunConfigurationType" factoryName="PHP Console" path="$PROJECT_DIR$/vendor/bin/php-cs-fixer" scriptParameters="check --config=/app/dev-tools/.php-cs-fixer.dist.php --diff --verbose">
+    <CommandLine workingDirectory="$PROJECT_DIR$">
+      <envFiles>
+        <find>$PROJECT_DIR$/ops/docker/.env</find>
+      </envFiles>
+      <PhpTestInterpreterSettings>
+        <option name="interpreterName" value="app" />
+      </PhpTestInterpreterSettings>
+    </CommandLine>
+    <option name="envFilePaths">
+      <list>
+        <option value="$PROJECT_DIR$/ops/docker/.env" />
+      </list>
+    </option>
+    <method v="2" />
+  </configuration>
+</component>

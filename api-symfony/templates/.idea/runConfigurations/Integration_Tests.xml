@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Integration Tests" type="PHPUnitRunConfigurationType" factoryName="PHPUnit">
+    <CommandLine>
+      <PhpTestInterpreterSettings>
+        <option name="interpreterName" value="app" />
+      </PhpTestInterpreterSettings>
+      <envs>
+        <env name="APP_ENV" value="test" />
+        <env name="XDEBUG_MODE" value="off" />
+      </envs>
+    </CommandLine>
+    <TestRunner configuration_file="$PROJECT_DIR$/dev-tools/phpunit.dist.xml" coverage_engine="PCov" scope="XML" options="--testsuite Integration" use_alternative_configuration_file="true" />
+    <method v="2" />
+  </configuration>
+</component>

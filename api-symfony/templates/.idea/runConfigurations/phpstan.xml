@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="phpstan" type="PhpLocalRunConfigurationType" factoryName="PHP Console" path="/app/vendor/bin/phpstan" scriptParameters="analyse -c /app/dev-tools/phpstan.dist.neon --memory-limit=512M">
+    <CommandLine>
+      <PhpTestInterpreterSettings>
+        <option name="interpreterName" value="app" />
+      </PhpTestInterpreterSettings>
+    </CommandLine>
+    <method v="2" />
+  </configuration>
+</component>
