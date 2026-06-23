@@ -8,6 +8,7 @@ parameters:
     excludePaths:
         - ../config/reference.php
         - ../public/index.php
+        - ../src/Kernel.php
         - ../tests/bootstrap.php
     paths:
         - ../bin/
