@@ -1,0 +1,48 @@
+
+{BOLD}Usage:{RESET} bin/setup [{DARK_CYAN}OPTIONS{RESET}] {ORANGE}<install-dir>{RESET}
+
+Bootstrap a new Symfony project from the starter template.
+
+{BOLD}Options:{RESET}
+  {DARK_CYAN}--domain <domain>{RESET}  Local development domain (default: app.localhost).
+                     Must end with .localhost (e.g. myapp.localhost).
+  {DARK_CYAN}-h, --help{RESET}         Show this help message and exit.
+
+{BOLD}Arguments:{RESET}
+  {ORANGE}<install-dir>{RESET}      Directory to install the project into.
+                     Must be empty or non-existent.
+
+{BOLD}Exit codes:{RESET}
+  {GREEN} 0{RESET}  Success
+  {RED} 1{RESET}  General error
+  {RED} 2{RESET}  Argument error
+  {RED} 3{RESET}  One (or more) software used by this script is not installed
+  {RED} 4{RESET}  Docker daemon not running
+  {RED} 5{RESET}  Domain already in use
+  {RED} 6{RESET}  Dev-tools image failed to build
+  {RED} 7{RESET}  GitHub workflow files contain issues (format or not up to date)
+  {RED} 8{RESET}  Install directory could not be created
+  {RED} 9{RESET}  Template copy failed
+  {RED}10{RESET}  Dockerfile customization failed
+  {RED}11{RESET}  Command git init failed
+  {RED}12{RESET}  Traefik failed to start
+  {RED}13{RESET}  Symfony skeleton install failed
+  {RED}14{RESET}  PHP version detection or constraint config failed
+  {RED}15{RESET}  PHP extension constraint config failed
+  {RED}16{RESET}  Customization of composer.json failed
+  {RED}17{RESET}  Production packages installation failed
+  {RED}18{RESET}  Development packages installation failed
+  {RED}19{RESET}  Ordering keys of composer.json according to schema failed
+  {RED}20{RESET}  Disabling flex community recipes failed
+  {RED}21{RESET}  Updating composer.json to latest packages patch version failed
+  {RED}22{RESET}  Removing some useless scaffold files and directories fail
+  {RED}23{RESET}  Reconciliation of .env file failed
+  {RED}24{RESET}  Reconciliation of .gitignore file failed
+  {RED}25{RESET}  Missing an expected generated file
+  {RED}26{RESET}  Wrong content for a generated file that we want to modify/remove
+  {RED}27{RESET}  Wrong content for a generated file that was not expected to be generated
+  {RED}28{RESET}  Project setup script failed
+
+{BOLD}Examples:{RESET}
+  bin/setup {ORANGE}../my-project{RESET}
+  bin/setup {DARK_CYAN}--domain myapp.localhost{RESET} {ORANGE}../my-project{RESET}

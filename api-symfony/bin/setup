@@ -1,0 +1,475 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# ─── Functions ────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   setup::main::parse_args [--domain <domain>] [--help|-h] [--] <install-dir>
+#
+# Description:
+#   Parse command-line options and arguments, validate them, and
+#   populate the INSTALL_DIR and DOMAIN global variables. Exits
+#   with E_SUCCESS when --help is requested.
+#
+# Arguments:
+#   --domain <domain>  Local development domain (default: app.localhost)
+#   --help|-h          Show this help message and exit
+#   <install-dir>      Directory to install the project into
+#
+# Returns:
+#   E_SUCCESS on success
+#   E_ARGS when arguments are missing, unknown or invalid
+#
+# Outputs:
+#   Prints help text to stdout when --help or -h is passed
+#   Prints error messages to stdout on invalid input
+#   Prints a warning to stdout when --domain is not specified
+#
+# Globals:
+#   DEFAULT_DOMAIN  (read)
+#   DOMAIN          (write)
+#   INSTALL_DIR     (write)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   setup::main::parse_args --domain myapp.localhost ../new-project-dir
+#   setup::main::parse_args --help
+#   setup::main::parse_args ../new-project-dir
+#--------------------------------------------------
+setup::main::parse_args() {
+    local -i domain_set
+    local -i end_of_opts
+    local -a positional_arguments
+    local install_dir_content
+
+    INSTALL_DIR=''
+    DOMAIN="${DEFAULT_DOMAIN}"
+    domain_set=0
+    end_of_opts=0
+    positional_arguments=()
+
+    while [[ $# -gt 0 ]]
+    do
+        if [[ "${end_of_opts}" -eq 1 ]]
+        then
+            positional_arguments+=("$1")
+            shift
+
+            continue
+        fi
+
+        case "$1" in
+            --)
+                end_of_opts=1
+
+                shift
+                ;;
+            --help|-h)
+                output::help
+
+                return "${E_HELP}"
+                ;;
+            --domain)
+                if [[ "${domain_set}" -eq 1 ]]
+                then
+                    output::print_parse_error 'you can only specify one domain'
+
+                    return "${E_ARGS}"
+                fi
+
+                if [[ $# -lt 2 ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} requires a value"
+
+                    return "${E_ARGS}"
+                fi
+
+                DOMAIN="$2"
+                if [[ -z "${DOMAIN}" ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} value cannot be empty"
+
+                    return "${E_ARGS}"
+                fi
+
+                if ! [[ "${DOMAIN}" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$ ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} '${ORANGE}${DOMAIN}${RESET}' is not a valid hostname: use alphanumeric, hyphens, dots only"
+
+                    return "${E_ARGS}"
+                fi
+
+                if ! [[ "${DOMAIN}" =~ \.localhost$ ]]
+                then
+                    output::print_parse_error "${DARK_CYAN}--domain${RESET} '${ORANGE}${DOMAIN}${RESET}' is not a valid hostname: must end with .localhost"
+
+                    return "${E_ARGS}"
+                fi
+                domain_set=1
+
+                shift 2
+                ;;
+            -*)
+                output::print_parse_error "unknown option '$1'"
+
+                return "${E_ARGS}"
+                ;;
+            *)
+                positional_arguments+=("$1")
+                shift
+                ;;
+        esac
+    done
+
+    INSTALL_DIR="${positional_arguments[0]:-}"
+    if [[ -z "${INSTALL_DIR}" ]]
+    then
+        output::print_parse_error 'missing argument: install directory'
+
+        return "${E_ARGS}"
+    fi
+
+    if [[ "${#positional_arguments[@]}" -gt 1 ]]
+    then
+        output::print_parse_error "unexpected argument: ${positional_arguments[1]}"
+
+        return "${E_ARGS}"
+    fi
+
+    INSTALL_DIR="$(readlink -f -- "${INSTALL_DIR}")"
+    if [[ -e "${INSTALL_DIR}" ]]
+    then
+        install_dir_content="$(ls -A "${INSTALL_DIR}" 2>/dev/null)"
+        if [[ -n "${install_dir_content}" ]]
+        then
+            output::print_parse_error "Directory '${INSTALL_DIR}' exists and is not empty: provide an empty or non-existent directory"
+
+            return "${E_ARGS}"
+        fi
+    fi
+
+    return "${E_SUCCESS}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::parse_args
+
+#--------------------------------------------------
+# Function:
+#   setup::main::cleanup
+#
+# Description:
+#   Remove the installation directory when the setup script exits
+#   with a non-zero status.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes nothing
+#
+# Globals:
+#   _OUTPUT_PENDING_MESSAGE (read/write)
+#   _OUTPUT_SPINNER_PID     (read/write)
+#   INSTALL_DIR             (read)
+#
+# Side Effects:
+#   Clears any active pending output line
+#   Removes the installation directory if it exists and the script
+#   exited with a non-zero status
+#
+# Example:
+#   trap setup::main::cleanup EXIT
+#--------------------------------------------------
+setup::main::cleanup() {
+    local exit_status=${1:-$?}
+
+    output::clear_pending
+
+    if [[ "${exit_status}" -ne 0 && -n "${INSTALL_DIR:-}" && -d "${INSTALL_DIR:-}" ]]
+    then
+        output::print_pending 'cleaning up incomplete installation'
+        if [[ -f "${INSTALL_DIR}/Makefile" ]] && make -qp -C "${INSTALL_DIR}" 2>/dev/null | grep -q '^down:'
+        then
+            make -C "${INSTALL_DIR}" --no-print-directory down &>/dev/null || true
+        fi
+        output::clear_pending
+
+        rm -rf "${INSTALL_DIR}"
+    fi
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::cleanup
+
+#--------------------------------------------------
+# Function:
+#   setup::main::interrupt <exit-status>
+#
+# Description:
+#   Handle an interrupt or termination signal by disabling setup traps,
+#   running the cleanup routine with the signal-specific exit status,
+#   and exiting with that same status.
+#
+# Arguments:
+#   <exit-status>  Exit status to use for cleanup and process exit
+#                  130 for SIGINT, 143 for SIGTERM
+#
+# Returns:
+#   Does not return. Exits the current shell process.
+#
+# Outputs:
+#   Writes nothing directly
+#
+# Globals:
+#   _OUTPUT_PENDING_MESSAGE (read/write)
+#   _OUTPUT_SPINNER_PID     (read/write)
+#   INSTALL_DIR             (read)
+#
+# Side Effects:
+#   Clears EXIT, SIGINT and SIGTERM traps to avoid recursive cleanup
+#   Runs setup::main::cleanup
+#   Exits the current shell process
+#
+# Example:
+#   trap 'setup::main::interrupt 130' SIGINT
+#   trap 'setup::main::interrupt 143' SIGTERM
+#--------------------------------------------------
+setup::main::interrupt() {
+    local exit_status="$1"
+
+    trap - EXIT SIGINT SIGTERM
+    setup::main::cleanup "${exit_status}"
+
+    return "${exit_status}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::interrupt
+
+#--------------------------------------------------
+# Function:
+#   setup::main::project_install
+#
+# Description:
+#   Runs the project's `make install` target inside INSTALL_DIR with
+#   FIX_CODE=1, which forwards code-fixing into the project installer.
+#   Kept as a thin, easily-mockable wrapper.
+#
+# Arguments:
+#   N/A
+#
+# Returns:
+#   0 when `make install` succeeds
+#   Non-zero (make's exit status) when it fails
+#
+# Outputs:
+#   Progress messages and errors to stdout
+#
+# Globals:
+#   INSTALL_DIR (read)
+#
+# Side Effects:
+#   Runs the full project install via make (starts Docker containers;
+#   runs code fixers because FIX_CODE=1).
+#
+# Example:
+#   setup::main::project_install
+#--------------------------------------------------
+setup::main::project_install() {
+    FIX_CODE=1 make -C "${INSTALL_DIR}" --no-print-directory install
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::project_install
+
+#--------------------------------------------------
+# Function:
+#   setup::main::print_summary <install-dir> <domain>
+#
+# Description:
+#   Prints a final summary after a successful setup, showing the install
+#   directory, app URL, and a pointer to the next-steps documentation.
+#
+# Arguments:
+#   <install-dir>  Absolute path to the installed project directory
+#   <domain>       Local development domain (e.g. app.localhost)
+#
+# Returns:
+#   0 Always
+#
+# Outputs:
+#   Writes a formatted summary block to stdout
+#
+# Globals:
+#   BOLD  (read)
+#   RESET (read)
+#
+# Side Effects:
+#   N/A
+#
+# Example:
+#   setup::main::print_summary /srv/myapp myapp.localhost
+#--------------------------------------------------
+setup::main::print_summary() {
+    local domain
+    local install_dir
+
+    install_dir="$1"
+    domain="$2"
+
+    printf '\n'
+    output::print_success 'Setup complete!'
+    printf '\n'
+    printf '  %bDirectory%b   %s\n' "${BOLD}" "${RESET}" "${install_dir}"
+    printf '  %bApp URL%b     https://%s\n' "${BOLD}" "${RESET}" "${domain}"
+    printf '  %bNext steps%b  %s/docs/001-project-setup.md\n' "${BOLD}" "${RESET}" "${install_dir}"
+    printf '\n'
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main::print_summary
+
+# ─── Main ─────────────────────────────────────────────────────────────────────
+
+#--------------------------------------------------
+# Function:
+#   setup::main [--domain <domain>] [--help|-h] [--] <install-dir>
+#
+# Description:
+#   Entry point of the setup script. Orchestrates the full setup
+#   sequence: parse arguments, check prerequisites, initialize the
+#   project, run the project install via `make install`, install Symfony
+#   and dependencies, reconcile scaffold files, and start Docker.
+#
+# Arguments:
+#   --domain <domain>  Local development domain (default: app.localhost)
+#   --help|-h          Show this help message and exit
+#   <install-dir>      Directory to install the project into
+#
+# Returns:
+#   E_SUCCESS when the setup completes successfully
+#   E_ARGS when argument parsing fails
+#   E_SOFTWARE_REQUIREMENTS when One (or more) software used by this script is not installed
+#   E_DOCKER_DOWN when Docker daemon not running
+#   E_DOMAIN_IN_USE when Domain already in use
+#   E_DEV_TOOLS when Dev-tools image failed to build
+#   E_GITHUB_WORKFLOWS when GitHub workflow files contain issues (format or not up to date)
+#   E_DIR_NOT_CREATED when Install directory could not be created
+#   E_TEMPLATES_NOT_IMPORTED when Template copy failed
+#   E_DOCKERFILE when Dockerfile customization failed
+#   E_GIT_INIT when Command git init failed
+#   E_TRAEFIK when Traefik failed to start
+#   E_COMPOSER_SKELETON when Symfony skeleton install failed
+#   E_PHP_VERSION when PHP version detection or constraint config failed
+#   E_EXTENSION_CONSTRAINT when PHP extension constraint config failed
+#   E_COMPOSER_CUSTOMIZATION when Customization of composer.json failed
+#   E_COMPOSER_REQUIRE when Production packages installation failed
+#   E_COMPOSER_REQUIRE_DEV when Development packages installation failed
+#   E_FORMAT_COMPOSER_KEYS when Ordering keys of composer.json according to schema failed
+#   E_DISABLE_FLEX_CONTRIB when Disabling flex community recipes failed
+#   E_BUMP_PACKAGES when Updating composer.json to latest packages patch version failed
+#   E_RECONCILE_CLEANUP when Removing some useless scaffold files and directories fail
+#   E_RECONCILE_DOTENV when Reconciliation of .env file failed
+#   E_RECONCILE_GITIGNORE when Reconciliation of .gitignore file failed
+#   E_RECONCILE_MISSING_FILE when Missing an expected generated file
+#   E_RECONCILE_FILE_DIFFER when Wrong content for a generated file that we want to modify/remove
+#   E_RECONCILE_CONFLICT when Wrong content for a generated file that was not expected to be generated
+#   E_PROJECT_INSTALL when Project setup script failed
+#
+# Outputs:
+#   Writes stage headers, progress and success messages to stdout
+#   Calls setup::main::print_summary to display final summary on success
+#
+# Globals:
+#   DOMAIN            (read)
+#   INSTALL_DIR       (read)
+#   PROJECT_ROOT      (read)
+#   E_PROJECT_INSTALL (read)
+#
+# Side Effects:
+#   Runs requirements::main to check host prerequisites
+#   Runs project::init::main to initialize the project directory
+#   Runs symfony::bootstrap::main to install the Symfony skeleton inside the install dir
+#   Runs reconcile::main to reconcile scaffold with committed versions inside the install dir
+#   Runs setup::main::project_install to run the project's make install target
+#   Runs setup::main::print_summary to print the final setup summary
+#
+# Example:
+#   setup::main --domain myapp.localhost ../new-project-dir
+#   setup::main ../new-project-dir
+#--------------------------------------------------
+setup::main() {
+    local -i exit_status
+
+    exit_status=0
+    setup::main::parse_args "$@" || exit_status=$?
+    case "${exit_status}" in
+        0)
+            ;;
+        "${E_HELP}")
+            return 0
+            ;;
+        *)
+            return "${exit_status}"
+            ;;
+    esac
+
+    trap 'setup::main::cleanup "$?"' EXIT
+    trap 'setup::main::interrupt 130 || true; exit 130' SIGINT
+    trap 'setup::main::interrupt 143 || true; exit 143' SIGTERM
+
+    requirements::main "${DOMAIN}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    project::init::main "${INSTALL_DIR}" "${DOMAIN}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    symfony::bootstrap::main "${INSTALL_DIR}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    reconcile::main "${INSTALL_DIR}"
+    exit_status=$?
+    [[ "${exit_status}" -eq 0 ]] || return "${exit_status}"
+
+    setup::main::project_install || return "${E_PROJECT_INSTALL}"
+    setup::main::print_summary "${INSTALL_DIR}" "${DOMAIN}"
+}
+[[ -v TEST_FLAG ]] || readonly -f setup::main
+
+# ─── Constants / globals ──────────────────────────────────────────────────────
+
+declare -g INSTALL_DIR
+declare -g DOMAIN
+readonly DEFAULT_DOMAIN='app.localhost'
+
+if [[ -z "${PROJECT_ROOT:-}" ]]
+then
+    PROJECT_ROOT=
+    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+    [[ -v TEST_FLAG ]] || readonly PROJECT_ROOT
+fi
+
+# ─── Imports ──────────────────────────────────────────────────────────────────
+
+# be smart with lib order to load the ones that are sourced often first
+
+# shellcheck source=exit-codes.sh
+source "${PROJECT_ROOT}/lib/exit-codes.sh"
+# shellcheck source=output.sh
+source "${PROJECT_ROOT}/lib/output.sh"
+# shellcheck source=10-requirements.sh
+source "${PROJECT_ROOT}/lib/10-requirements.sh"
+# shellcheck source=20-project-init.sh
+source "${PROJECT_ROOT}/lib/20-project-init.sh"
+# shellcheck source=30-symfony-bootstrap.sh
+source "${PROJECT_ROOT}/lib/30-symfony-bootstrap.sh"
+# shellcheck source=40-reconcile.sh
+source "${PROJECT_ROOT}/lib/40-reconcile.sh"
+
+# ─── Execute ──────────────────────────────────────────────────────────────────
+
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || setup::main "$@"

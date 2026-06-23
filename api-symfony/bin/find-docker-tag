@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ─── Functions ────────────────────────────────────────────────────────────────
+
+find_docker_tag::main() {
+    docker::tag::finder::main "$@"
+}
+[[ -v TEST_FLAG ]] || readonly -f find_docker_tag::main
+
+# ─── Constants / globals ──────────────────────────────────────────────────────
+if [[ -z "${PROJECT_ROOT:-}" ]]
+then
+    PROJECT_ROOT=
+    PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+fi
+
+# ─── Imports ──────────────────────────────────────────────────────────────────
+
+# shellcheck source=docker-tag-finder.sh
+source "${PROJECT_ROOT}/lib/docker-tag-finder.sh"
+
+# ─── Execute ──────────────────────────────────────────────────────────────────
+
+[[ "${BASH_SOURCE[0]}" != "$0" ]] || find_docker_tag::main "$@"

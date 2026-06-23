@@ -1,0 +1,24 @@
+{BOLD}Usage:{RESET} bin/find-docker-tag [{DARK_CYAN}OPTIONS{RESET}] {ORANGE}<repository>{RESET}
+
+Fetch and print all tag names for a Docker Hub repository.
+
+{BOLD}Arguments:{RESET}
+  {ORANGE}<repository>{RESET}                     Docker repository to search tags for
+                                   (e.g. {ORANGE}busybox{RESET} or {ORANGE}dunglas/frankenphp{RESET}).
+
+{BOLD}Options:{RESET}
+  {DARK_CYAN}--max-pages <max-pages>{RESET}          Number of pages to fetch from Docker Hub.
+                                   Default: {max_pages_default}.
+  {DARK_CYAN}--page-size <page-size>{RESET}          Number of tags per API call. Default: {page_size_default}. Max: 100.
+  {DARK_CYAN}-h, --help{RESET}                       Show this help message and exit.
+
+{BOLD}Exit codes:{RESET}
+  {GREEN} 0{RESET}  Success
+  {RED} 1{RESET}  General error
+  {RED} 2{RESET}  Argument error
+  {RED} 3{RESET}  Could not create the cache folder
+  {RED} 4{RESET}  Could not fetch the repository from docker hub
+
+{BOLD}Examples:{RESET}
+  bin/find-docker-tag {ORANGE}busybox{RESET}
+  bin/find-docker-tag {DARK_CYAN}--max-pages 10 --page-size 100{RESET} {ORANGE}alpine{RESET}
